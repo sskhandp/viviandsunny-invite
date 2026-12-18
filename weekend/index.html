@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Vivien &amp; Sundeep — Wedding Weekend Invitation | February 20–21, 2027</title>
+  <meta name="description" content="You are warmly invited to celebrate the wedding weekend of Sundeep Singh Khandpur and Vivien Kong on February 20–21, 2027 in Vancouver.">
+  <meta property="og:title" content="Vivien &amp; Sundeep — Wedding Weekend Invitation">
+  <meta property="og:description" content="February 20 – 21, 2027 · Fairmont Pacific Rim &amp; Lavantine, Vancouver.">
+  <meta property="og:image" content="https://invite.viviandsunny.com/assets/poster-envelope.jpg">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#efe8de">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c9a455'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Georgia,serif' font-size='24' fill='%23faf6ee'%3EVS%3C/text%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/invite-player.css">
+</head>
+<body data-invite-mode="wedding-and-brunch" data-asset-prefix="../assets/">
+  <main class="page-shell">
+    <h1 class="sr-only">Vivien Kong and Sundeep Singh Khandpur — Wedding Weekend Invitation, February 20 to 21, 2027</h1>
+
+    <section class="cinema-stage" aria-label="Animated Wedding Weekend Invitation">
+      <video
+        id="invite-video"
+        class="cinema-video"
+        src="../assets/wedding-and-brunch.mp4"
+        poster="../assets/poster-envelope.jpg"
+        autoplay
+        muted
+        playsinline
+        preload="auto">
+      </video>
+
+      <button type="button" id="sound-pill" class="sound-pill" hidden aria-label="Play music">
+        <span class="sound-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span id="sound-pill-label">Tap for Sound</span>
+      </button>
+
+      <button type="button" id="stage-overlay-btn" class="stage-overlay-btn" hidden>
+        <span id="stage-overlay-label">Replay Invitation</span>
+      </button>
+
+      <div class="video-progress-track" aria-hidden="true">
+        <div id="video-progress-fill" class="video-progress-fill"></div>
+      </div>
+    </section>
+
+    <section class="action-dock" aria-label="Wedding weekend actions">
+      <a id="rsvp-link" class="rsvp-btn" href="https://withjoy.com/sundeepkhandpur-and-vivienkong" rel="noopener noreferrer">
+        RSVP &amp; Wedding Website
+      </a>
+
+      <div class="secondary-row">
+        <button type="button" id="view-static-btn" class="outline-btn">View Full Suite</button>
+        <button type="button" id="add-calendar-btn" class="outline-btn">Add Weekend</button>
+      </div>
+
+      <p class="suite-meta">February 20 – 21, 2027 · Vancouver</p>
+    </section>
+  </main>
+
+  <dialog id="card-lightbox" class="card-lightbox" aria-label="Static Wedding and Brunch Suite">
+    <div class="lightbox-inner">
+      <img
+        src="../assets/wedding-and-brunch-suite.jpg"
+        alt="Vivien and Sundeep Wedding Invitation (Saturday, February 20, 2027 at Fairmont Pacific Rim) and Happily Ever After Brunch Invitation (Sunday, February 21, 2027 at Lavantine Restaurant and Skybar)."
+        loading="lazy">
+      <div class="lightbox-actions">
+        <a class="lightbox-btn" href="../assets/wedding-and-brunch-suite.jpg" download="Vivien-and-Sundeep-Wedding-and-Brunch-Suite.jpg">Save Suite</a>
+        <button type="button" id="lightbox-close" class="lightbox-btn">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <audio id="bg-audio" loop preload="none"></audio>
+  <script>
+    window.INVITE_CALENDAR = {
+      filename: "Vivien-and-Sundeep-Wedding-Weekend.ics",
+      events: [
+        "BEGIN:VEVENT",
+        "DTSTART;TZID=America/Vancouver:20270220T160000",
+        "DTEND;TZID=America/Vancouver:20270220T233000",
+        "SUMMARY:Vivien & Sundeep's Wedding",
+        "LOCATION:Fairmont Pacific Rim, 1038 Canada Place, Vancouver, BC V6C 0B9, Canada",
+        "DESCRIPTION:4:00 PM Ceremony | 5:30 PM Cocktail Hour | 6:45 PM Reception. RSVP & Details: https://viviandsunny.com",
+        "URL:https://viviandsunny.com",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "DTSTART;TZID=America/Vancouver:20270221T100000",
+        "DTEND;TZID=America/Vancouver:20270221T130000",
+        "SUMMARY:Vivien & Sundeep's Happily Ever After Brunch",
+        "LOCATION:Lavantine Restaurant & Skybar, 833 W Pender St, Vancouver, BC, Canada",
+        "DESCRIPTION:Attire: Smart Casual. Complimentary round-trip shuttle service provided between Fairmont Pacific Rim and Lavantine.",
+        "URL:https://viviandsunny.com",
+        "END:VEVENT"
+      ]
+    };
+  </script>
+  <script src="../assets/invite-player.js"></script>
+</body>
+</html>
