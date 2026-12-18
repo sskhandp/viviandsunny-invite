@@ -23,17 +23,37 @@
     <h1 class="sr-only">Vivien Kong and Sundeep Singh Khandpur — Wedding Invitation, February 20, 2027</h1>
 
     <section id="cinema-stage" class="cinema-stage" aria-label="Animated Wedding Invitation">
-      <img class="cinema-poster" src="./assets/poster-envelope-4k.jpg" alt="" aria-hidden="true">
+      <img
+        id="cinema-poster"
+        class="cinema-poster"
+        data-poster-desktop="./assets/poster-envelope-4k.jpg"
+        data-poster-mobile="./assets/poster-envelope-mobile-4k.jpg"
+        alt=""
+        aria-hidden="true">
       <video
         id="invite-video"
         class="cinema-video"
-        src="./assets/wedding-only.mp4"
-        poster="./assets/poster-envelope-4k.jpg"
+        data-src-desktop="./assets/wedding-only.mp4"
+        data-src-mobile="./assets/wedding-only-mobile.mp4"
+        data-poster-desktop="./assets/poster-envelope-4k.jpg"
+        data-poster-mobile="./assets/poster-envelope-mobile-4k.jpg"
         autoplay
         muted
         playsinline
         preload="auto">
       </video>
+      <script>
+        (function () {
+          var m = window.matchMedia("(max-aspect-ratio: 1/1)").matches;
+          var p = document.getElementById("cinema-poster");
+          var v = document.getElementById("invite-video");
+          if (p) p.src = m ? p.dataset.posterMobile : p.dataset.posterDesktop;
+          if (v) {
+            v.poster = m ? v.dataset.posterMobile : v.dataset.posterDesktop;
+            v.src = m ? v.dataset.srcMobile : v.dataset.srcDesktop;
+          }
+        })();
+      </script>
     </section>
 
     <section id="cards-gallery" class="cards-gallery" aria-label="Wedding Invitation Card" aria-hidden="true">
@@ -43,6 +63,7 @@
           class="suite-card-btn card-rect"
           aria-label="Open Wedding Invitation"
           data-video-rect="0.5,0.5,0.2808,0.6989"
+          data-video-rect-mobile="0.5,0.4423,0.6563,0.5168"
           data-card-src="./assets/wedding-invitation-4k.png"
           data-card-foil="./assets/main-names-foil-mask.png"
           data-card-download="Vivien-and-Sundeep-Wedding-Invitation.png"

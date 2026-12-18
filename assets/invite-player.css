@@ -118,12 +118,40 @@ body {
   }
 }
 
+/* ============================================================================
+   DEDICATED PORTRAIT MOBILE (9:16) FLORAL LINEN & FULL-SCREEN STAGE
+   - Top & bottom garden rose garlands frame the vertical screen cleanly!
+   - Tall phones (<= 10:16, e.g. iPhone 9:19.5 & 9:16): edge-to-edge cover
+   - Wider portrait tablets (10:16 to 1:1, e.g. iPad 3:4): crisp 9:16 fit
+   ============================================================================ */
 @media (max-aspect-ratio: 1/1) {
+  body {
+    background:
+      url("./floral-linen-bg-mobile.jpg") center / cover no-repeat,
+      radial-gradient(ellipse 90% 60% at 50% 42%, var(--bg-linen-light) 0%, var(--bg-linen) 58%, var(--bg-linen-deep) 100%);
+  }
   .cinema-stage {
-    width: 112vw;
-    height: calc(112vw * 9 / 16);
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    width: min(100vw, calc(100dvh * 9 / 16));
+    height: min(100dvh, calc(100vw * 16 / 9));
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  }
+  .cinema-poster,
+  .cinema-video {
+    object-fit: contain;
+  }
+}
+
+@media (max-aspect-ratio: 10/16) {
+  .cinema-stage {
+    width: 100vw;
+    height: 100dvh;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .cinema-poster,
+  .cinema-video {
+    object-fit: cover;
   }
 }
 
@@ -228,7 +256,7 @@ body.showing-cards .suite-card-btn {
   width: min(94vw, calc(89dvh * 5 / 7), 820px);
 }
 
-/* 2-up 4K side-by-side spread (Wedding & Brunch /weekend/): Main Card + Oval Brunch Card, framed by roses! */
+/* 2-up 4K side-by-side spread: Main Card + companion Oval Card, framed by roses! */
 .cards-row-duo .suite-card-btn.card-rect {
   width: min(41vw, calc(85dvh * 5 / 7), 590px);
 }
@@ -459,8 +487,22 @@ body.showing-cards .suite-card-slot:focus-within .card-flip-btn {
   transform: translateY(-4px) scale(1.016);
 }
 
-/* On narrow phones (<680px), keep both cards side-by-side at LARGE 86vw swipeable size
-   so the oval card peeks right beside the main card! */
+/* Dedicated Portrait Mobile static showcase: large 4K cards cleanly framed
+   between the top and bottom cream/dusty-pink rose garlands! */
+@media (max-aspect-ratio: 1/1) {
+  .cards-gallery {
+    padding:
+      calc(max(10px, env(safe-area-inset-top)) + 13.5dvh)
+      clamp(12px, 3vw, 32px)
+      calc(max(12px, env(safe-area-inset-bottom)) + 18.5dvh);
+  }
+  .cards-row-single .suite-card-btn {
+    width: min(85vw, calc(60dvh * 5 / 7), 620px);
+  }
+}
+
+/* On narrow portrait phones (<680px), keep both cards side-by-side at LARGE swipeable
+   size framed cleanly between the top and bottom floral garlands, with card 2 peeking! */
 @media (max-width: 680px) {
   .cards-gallery {
     padding-inline: 0;
@@ -472,8 +514,8 @@ body.showing-cards .suite-card-slot:focus-within .card-flip-btn {
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding-inline: 5.5vw;
-    padding-block: 78px;
+    padding-inline: 8.5vw;
+    padding-block: 42px;
     gap: 4vw;
   }
   .cards-row-duo::-webkit-scrollbar {
@@ -484,11 +526,11 @@ body.showing-cards .suite-card-slot:focus-within .card-flip-btn {
     scroll-snap-align: center;
   }
   .cards-row-duo .suite-card-btn.card-rect {
-    width: min(86vw, calc(84dvh * 5 / 7));
+    width: min(79vw, calc(58dvh * 5 / 7));
   }
   .cards-row-duo .card-oval-slot,
   .cards-row-duo > .suite-card-btn.card-oval {
-    width: min(82vw, calc(81dvh * 4 / 5.25));
+    width: min(76vw, calc(56dvh * 4 / 5.25));
   }
 }
 
@@ -605,6 +647,28 @@ body:not(.controls-visible):not(.showing-cards):not(.is-paused) .floating-dock:n
   stroke-width: 1.75;
   fill: none;
   flex-shrink: 0;
+}
+
+/* On portrait mobile, pills rest gently over the top/bottom rose garlands — boost frosted ivory readability */
+@media (max-aspect-ratio: 1/1) {
+  .glass-btn {
+    background: rgba(250, 246, 238, 0.60);
+    border-color: rgba(145, 108, 44, 0.44);
+    color: rgba(38, 30, 22, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 18px rgba(48, 32, 18, 0.14);
+  }
+  .glass-btn-rsvp {
+    background: rgba(250, 246, 238, 0.72);
+    border-color: rgba(145, 108, 44, 0.54);
+    color: rgba(34, 25, 16, 0.95);
+  }
+  .glass-btn-replay {
+    background: rgba(250, 246, 238, 0.56);
+    border-color: rgba(145, 108, 44, 0.42);
+    color: rgba(42, 33, 24, 0.90);
+  }
 }
 
 /* Floating Sound Toggle Pill (top-right, almost transparent — hidden until audioUrl is set) */

@@ -23,17 +23,37 @@
     <h1 class="sr-only">Vivien Kong and Sundeep Singh Khandpur — Wedding Weekend Invitation, February 20 to 21, 2027</h1>
 
     <section id="cinema-stage" class="cinema-stage" aria-label="Animated Wedding Weekend Invitation">
-      <img class="cinema-poster" src="../assets/poster-envelope-4k.jpg" alt="" aria-hidden="true">
+      <img
+        id="cinema-poster"
+        class="cinema-poster"
+        data-poster-desktop="../assets/poster-envelope-4k.jpg"
+        data-poster-mobile="../assets/poster-envelope-mobile-4k.jpg"
+        alt=""
+        aria-hidden="true">
       <video
         id="invite-video"
         class="cinema-video"
-        src="../assets/wedding-and-brunch.mp4"
-        poster="../assets/poster-envelope-4k.jpg"
+        data-src-desktop="../assets/wedding-and-brunch.mp4"
+        data-src-mobile="../assets/wedding-and-brunch-mobile.mp4"
+        data-poster-desktop="../assets/poster-envelope-4k.jpg"
+        data-poster-mobile="../assets/poster-envelope-mobile-4k.jpg"
         autoplay
         muted
         playsinline
         preload="auto">
       </video>
+      <script>
+        (function () {
+          var m = window.matchMedia("(max-aspect-ratio: 1/1)").matches;
+          var p = document.getElementById("cinema-poster");
+          var v = document.getElementById("invite-video");
+          if (p) p.src = m ? p.dataset.posterMobile : p.dataset.posterDesktop;
+          if (v) {
+            v.poster = m ? v.dataset.posterMobile : v.dataset.posterDesktop;
+            v.src = m ? v.dataset.srcMobile : v.dataset.srcDesktop;
+          }
+        })();
+      </script>
     </section>
 
     <section id="cards-gallery" class="cards-gallery" aria-label="Wedding Weekend Invitation Cards" aria-hidden="true">
@@ -43,6 +63,7 @@
           class="suite-card-btn card-rect"
           aria-label="Open Wedding Invitation"
           data-video-rect="0.3617,0.5,0.2483,0.6179"
+          data-video-rect-mobile="-0.45,0.4421,0.6563,0.5168"
           data-card-src="../assets/wedding-invitation-4k.png"
           data-card-foil="../assets/main-names-foil-mask.png"
           data-card-download="Vivien-and-Sundeep-Wedding-Invitation.png"
@@ -69,6 +90,7 @@
             class="suite-card-btn card-oval is-flippable"
             aria-label="Open Brunch Invitation"
             data-video-rect="0.6389,0.5,0.2441,0.5695"
+            data-video-rect-mobile="0.5,0.4421,0.6382,0.4712"
             data-card-src="../assets/brunch-oval-4k.png"
             data-card-foil="../assets/brunch-names-foil-mask.png"
             data-card-download="Vivien-and-Sundeep-Brunch-Card.png"

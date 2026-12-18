@@ -11,6 +11,7 @@ const INVITATION_CONFIG = {
 
 (function initInvitationPlayer() {
   const cinemaStage    = document.getElementById("cinema-stage");
+  const cinemaPoster   = document.getElementById("cinema-poster");
   const video          = document.getElementById("invite-video");
   const progressFill   = document.getElementById("video-progress-fill");
   const overlayBtn     = document.getElementById("stage-overlay-btn");
@@ -33,9 +34,49 @@ const INVITATION_CONFIG = {
   if (rsvpLink) rsvpLink.href = INVITATION_CONFIG.rsvpUrl;
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const portraitMedia = window.matchMedia("(max-aspect-ratio: 1/1)");
+  const isPortraitMode = () => portraitMedia.matches;
+  let activeVariant = isPortraitMode() ? "mobile" : "desktop";
   const cardsAtSec = parseFloat(document.body.dataset.cardsAt || "0") || 0;
   let cardsShown = false;
   let morphCleanupTimer = null;
+
+  function syncVideoVariant(forceReload) {
+    if (!video) return;
+    const portrait = isPortraitMode();
+    const nextVariant = portrait ? "mobile" : "desktop";
+    const nextSrc = portrait ? video.dataset.srcMobile : video.dataset.srcDesktop;
+    const nextPoster = portrait ? video.dataset.posterMobile : video.dataset.posterDesktop;
+    if (cinemaPoster && nextPoster && cinemaPoster.getAttribute("src") !== nextPoster) {
+      cinemaPoster.src = nextPoster;
+    }
+    if (nextPoster && video.getAttribute("poster") !== nextPoster) {
+      video.poster = nextPoster;
+    }
+    if (!forceReload && nextVariant === activeVariant && video.getAttribute("src")) return;
+    activeVariant = nextVariant;
+    if (!nextSrc || video.getAttribute("src") === nextSrc) return;
+
+    const resumeTime = (!cardsShown && video.currentTime > 0.1) ? video.currentTime : 0;
+    const wasPaused = video.paused;
+    if (cinemaStage) cinemaStage.classList.remove("is-video-ready");
+    video.src = nextSrc;
+    video.load();
+    if (!cardsShown && !prefersReducedMotion) {
+      video.addEventListener("loadedmetadata", () => {
+        if (resumeTime > 0 && resumeTime < (video.duration || 999)) {
+          try { video.currentTime = resumeTime; } catch (_) {}
+        }
+        if (!wasPaused) attemptAutoplay();
+      }, { once: true });
+    }
+  }
+
+  if (typeof portraitMedia.addEventListener === "function") {
+    portraitMedia.addEventListener("change", () => syncVideoVariant(false));
+  } else if (typeof portraitMedia.addListener === "function") {
+    portraitMedia.addListener(() => syncVideoVariant(false));
+  }
 
   // ---------------------------------------------------------------------------
   // 1. Hover / Pointer Reveal (Hide buttons cleanly during video playback!)
@@ -138,8 +179,9 @@ const INVITATION_CONFIG = {
     if (!videoEl) return null;
     const r = videoEl.getBoundingClientRect();
     if (!r.width || !r.height) return null;
-    const natW = videoEl.videoWidth || 3840;
-    const natH = videoEl.videoHeight || 2160;
+    const portrait = isPortraitMode();
+    const natW = videoEl.videoWidth || (portrait ? 2160 : 3840);
+    const natH = videoEl.videoHeight || (portrait ? 3840 : 2160);
     const natAR = natW / natH;
     const boxAR = r.width / r.height;
     const fit = getComputedStyle(videoEl).objectFit;
@@ -197,8 +239,12 @@ const INVITATION_CONFIG = {
     // 2. INVERT: Lock each static 4K card pixel-for-pixel onto its exact twin inside the video frame!
     const canFlip = Boolean(videoBox && !prefersReducedMotion);
     if (canFlip) {
+      const portrait = isPortraitMode();
       cardButtons.forEach((btn) => {
-        const spec = (btn.dataset.videoRect || "").split(",").map(Number);
+        const rectStr = (portrait && btn.dataset.videoRectMobile)
+          ? btn.dataset.videoRectMobile
+          : (btn.dataset.videoRect || "");
+        const spec = rectStr.split(",").map(Number);
         if (spec.length !== 4 || spec.some((n) => Number.isNaN(n))) return;
         const [cxN, cyN, wN] = spec;
         const dst = btn.getBoundingClientRect();
@@ -262,6 +308,7 @@ const INVITATION_CONFIG = {
     if (progressFill) progressFill.style.width = "0%";
     hideOverlay();
     if (cinemaStage) cinemaStage.classList.remove("is-video-ready");
+    syncVideoVariant(false);
     video.currentTime = 0;
     video.muted = true;
     video.play().then(markVideoReady).catch(() => {
