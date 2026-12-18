@@ -1,5 +1,5 @@
 // =============================================================================
-// Vivien & Sundeep — Autoplay Invitation Controller
+// Vivien & Sundeep — 4K Autoplay Invitation & Smooth Cards Showcase Controller
 // To enable background music, paste your audio file path or direct URL below.
 // =============================================================================
 const INVITATION_CONFIG = {
@@ -10,23 +10,27 @@ const INVITATION_CONFIG = {
 };
 
 (function initInvitationPlayer() {
-  const pageMode     = document.body.dataset.inviteMode || "wedding-only";
-  const video        = document.getElementById("invite-video");
-  const progressFill = document.getElementById("video-progress-fill");
-  const overlayBtn   = document.getElementById("stage-overlay-btn");
-  const overlayLabel = document.getElementById("stage-overlay-label");
-  const soundPill    = document.getElementById("sound-pill");
-  const soundLabel   = document.getElementById("sound-pill-label");
-  const bgAudio      = document.getElementById("bg-audio");
-  const rsvpLink     = document.getElementById("rsvp-link");
-  const staticBtn    = document.getElementById("view-static-btn");
-  const icsBtn       = document.getElementById("add-calendar-btn");
-  const lightbox     = document.getElementById("card-lightbox");
-  const lightboxClose = document.getElementById("lightbox-close");
+  const video          = document.getElementById("invite-video");
+  const progressFill   = document.getElementById("video-progress-fill");
+  const overlayBtn     = document.getElementById("stage-overlay-btn");
+  const overlayLabel   = document.getElementById("stage-overlay-label");
+  const replayBtn      = document.getElementById("replay-btn");
+  const soundPill      = document.getElementById("sound-pill");
+  const soundLabel     = document.getElementById("sound-pill-label");
+  const bgAudio        = document.getElementById("bg-audio");
+  const rsvpLink       = document.getElementById("rsvp-link");
+  const icsBtn         = document.getElementById("add-calendar-btn");
+  const cardsGallery   = document.getElementById("cards-gallery");
+  const cardButtons    = document.querySelectorAll(".suite-card-btn");
+  const lightbox       = document.getElementById("card-lightbox");
+  const lightboxImg    = document.getElementById("lightbox-img");
+  const lightboxSave   = document.getElementById("lightbox-save");
+  const lightboxClose  = document.getElementById("lightbox-close");
 
   if (rsvpLink) rsvpLink.href = INVITATION_CONFIG.rsvpUrl;
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let cardsShown = false;
 
   // ---------------------------------------------------------------------------
   // 1. Optional Background Music (Unlocked smoothly on first guest tap)
@@ -89,7 +93,7 @@ const INVITATION_CONFIG = {
   }
 
   // ---------------------------------------------------------------------------
-  // 2. Seamless Muted Autoplay + Clean Tap Pause/Replay Controls
+  // 2. Smooth Crossfade: 4K Video -> Side-by-Side 4K Cards Showcase (+ Replay!)
   // ---------------------------------------------------------------------------
   function showOverlay(text) {
     if (!overlayBtn || !overlayLabel) return;
@@ -101,51 +105,72 @@ const INVITATION_CONFIG = {
     if (overlayBtn) overlayBtn.hidden = true;
   }
 
+  function transitionToCards() {
+    if (cardsShown) return;
+    cardsShown = true;
+    hideOverlay();
+    if (progressFill) progressFill.style.width = "100%";
+    document.body.classList.add("showing-cards");
+    if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "false");
+    if (replayBtn) replayBtn.hidden = false;
+  }
+
+  function replayVideo() {
+    if (!video) return;
+    cardsShown = false;
+    document.body.classList.remove("showing-cards");
+    if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "true");
+    if (replayBtn) replayBtn.hidden = true;
+    if (progressFill) progressFill.style.width = "0%";
+    hideOverlay();
+    video.currentTime = 0;
+    video.muted = true;
+    video.play().catch(() => showOverlay("Tap to Play"));
+    if (hasAudio && !audioUnlocked) enableSound();
+  }
+
   function attemptAutoplay() {
     if (!video) return;
     if (prefersReducedMotion) {
       video.pause();
-      showOverlay("Play Invitation");
+      transitionToCards();
       return;
     }
     video.muted = true;
     const p = video.play();
     if (p && typeof p.then === "function") {
-      p.then(() => hideOverlay()).catch(() => {
-        showOverlay("Tap to Play");
-      });
+      p.then(() => hideOverlay()).catch(() => showOverlay("Tap to Play"));
     }
   }
 
   if (video) {
     video.addEventListener("timeupdate", () => {
-      if (progressFill && video.duration > 0) {
-        const pct = Math.min(100, (video.currentTime / video.duration) * 100);
-        progressFill.style.width = pct.toFixed(2) + "%";
+      if (!video.duration || video.duration <= 0) return;
+      const pct = Math.min(100, (video.currentTime / video.duration) * 100);
+      if (progressFill) progressFill.style.width = pct.toFixed(2) + "%";
+      // Begin ultra-smooth crossfade right as the final lockup completes!
+      if (!cardsShown && video.duration - video.currentTime <= 0.45) {
+        transitionToCards();
       }
     });
 
     video.addEventListener("play", () => hideOverlay());
 
     video.addEventListener("pause", () => {
-      if (!video.ended) showOverlay("Resume");
+      if (!video.ended && !cardsShown) showOverlay("Resume");
     });
 
     video.addEventListener("ended", () => {
-      if (progressFill) progressFill.style.width = "100%";
-      showOverlay("Replay");
+      transitionToCards();
     });
 
     video.addEventListener("click", () => {
+      if (cardsShown) return;
       if (hasAudio && !audioUnlocked && !video.paused) {
         enableSound();
         return;
       }
-      if (video.ended) {
-        video.currentTime = 0;
-        video.play().catch(() => {});
-        if (hasAudio && !audioUnlocked) enableSound();
-      } else if (video.paused) {
+      if (video.paused) {
         video.play().catch(() => {});
         if (hasAudio && !audioUnlocked) enableSound();
       } else {
@@ -155,27 +180,47 @@ const INVITATION_CONFIG = {
 
     if (video.readyState >= 2) attemptAutoplay();
     else video.addEventListener("loadeddata", attemptAutoplay, { once: true });
-    // Safety net for browsers where loadeddata fires before listener
     setTimeout(() => {
-      if (!prefersReducedMotion && video.paused && video.currentTime === 0) attemptAutoplay();
+      if (!prefersReducedMotion && !cardsShown && video.paused && video.currentTime === 0) {
+        attemptAutoplay();
+      }
     }, 350);
   }
 
   if (overlayBtn && video) {
     overlayBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (video.ended) video.currentTime = 0;
       video.play().catch(() => {});
       if (hasAudio && !audioUnlocked) enableSound();
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // 3. Static Card Lightbox Preview (<dialog>)
-  // ---------------------------------------------------------------------------
-  if (staticBtn && lightbox) {
-    staticBtn.addEventListener("click", () => lightbox.showModal());
+  if (replayBtn) {
+    replayBtn.addEventListener("click", replayVideo);
   }
+
+  // ---------------------------------------------------------------------------
+  // 3. Individual 4K Card Click -> Full-Size 4K Lightbox (<dialog>)
+  // ---------------------------------------------------------------------------
+  cardButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!lightbox || !lightboxImg) return;
+      const src = btn.dataset.cardSrc || "";
+      const alt = btn.dataset.cardAlt || "Wedding Invitation Card";
+      const downloadName = btn.dataset.cardDownload || "Vivien-and-Sundeep-4K.png";
+      const shape = btn.dataset.cardShape || "rect";
+
+      lightboxImg.src = src;
+      lightboxImg.alt = alt;
+      lightboxImg.className = shape === "oval" ? "is-oval" : "is-rect";
+      if (lightboxSave) {
+        lightboxSave.href = src;
+        lightboxSave.setAttribute("download", downloadName);
+      }
+      lightbox.showModal();
+    });
+  });
+
   if (lightboxClose && lightbox) {
     lightboxClose.addEventListener("click", () => lightbox.close());
   }
@@ -186,7 +231,7 @@ const INVITATION_CONFIG = {
   }
 
   // ---------------------------------------------------------------------------
-  // 4. Calendar Download (.ics — Reads page-scoped events cleanly!)
+  // 4. Calendar Download (.ics — Page-Scoped Events)
   // ---------------------------------------------------------------------------
   if (icsBtn) {
     icsBtn.addEventListener("click", () => {

@@ -8,9 +8,9 @@
   <meta name="description" content="You are warmly invited to celebrate the wedding of Sundeep Singh Khandpur and Vivien Kong on Saturday, February 20, 2027 at Fairmont Pacific Rim, Vancouver.">
   <meta property="og:title" content="Vivien &amp; Sundeep — Wedding Invitation">
   <meta property="og:description" content="Saturday, February 20, 2027 · Fairmont Pacific Rim, Vancouver.">
-  <meta property="og:image" content="https://invite.viviandsunny.com/assets/poster-envelope.jpg">
+  <meta property="og:image" content="https://invite.viviandsunny.com/assets/poster-envelope-4k.jpg">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#efe8de">
+  <meta name="theme-color" content="#ece4d8">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c9a455'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Georgia,serif' font-size='24' fill='%23faf6ee'%3EVS%3C/text%3E%3C/svg%3E">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/invite-player.css">
 </head>
-<body data-invite-mode="wedding-only" data-asset-prefix="./assets/">
+<body data-asset-prefix="./assets/">
   <main class="page-shell">
     <h1 class="sr-only">Vivien Kong and Sundeep Singh Khandpur — Wedding Invitation, February 20, 2027</h1>
 
@@ -27,12 +27,33 @@
         id="invite-video"
         class="cinema-video"
         src="./assets/wedding-only.mp4"
-        poster="./assets/poster-envelope.jpg"
+        poster="./assets/poster-envelope-4k.jpg"
         autoplay
         muted
         playsinline
         preload="auto">
       </video>
+    </section>
+
+    <section id="cards-gallery" class="cards-gallery" aria-label="Wedding Invitation Card" aria-hidden="true">
+      <div class="cards-row cards-row-single">
+        <button
+          type="button"
+          class="suite-card-btn card-rect"
+          aria-label="Open 4K Wedding Invitation"
+          data-card-src="./assets/wedding-invitation-4k.png"
+          data-card-download="Vivien-and-Sundeep-Wedding-Invitation-4K.png"
+          data-card-shape="rect"
+          data-card-alt="Mr. Kunwarjit and Mrs. Amarjeet Khandpur request the honour of your presence at the wedding of their son Sundeep Singh Khandpur to Vivien Kong, daughter of Mr. William Kong and Mrs. Shirley Xue. Saturday, the twentieth of February, two thousand twenty-seven. 4:00 PM Ceremony, 5:30 PM Cocktail Hour, 6:45 PM Reception. Fairmont Pacific Rim, 1038 Canada Place, Vancouver, BC V6C 0B9, Canada.">
+          <img
+            src="./assets/wedding-invitation-4k.png"
+            alt="Wedding Invitation Card"
+            width="2160"
+            height="3024"
+            decoding="async">
+        </button>
+      </div>
+      <p class="gallery-hint">Tap card to open full size</p>
     </section>
 
     <button type="button" id="sound-pill" class="sound-pill" hidden aria-label="Play music">
@@ -41,14 +62,17 @@
     </button>
 
     <button type="button" id="stage-overlay-btn" class="stage-overlay-btn" hidden>
-      <span id="stage-overlay-label">Replay</span>
+      <span id="stage-overlay-label">Resume</span>
     </button>
 
     <nav class="floating-dock" aria-label="Wedding actions">
+      <button type="button" id="replay-btn" class="glass-btn glass-btn-replay" hidden aria-label="Replay video">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>Replay</span>
+      </button>
       <a id="rsvp-link" class="glass-btn glass-btn-rsvp" href="https://withjoy.com/sundeepkhandpur-and-vivienkong" rel="noopener noreferrer">
         RSVP
       </a>
-      <button type="button" id="view-static-btn" class="glass-btn">Card</button>
       <button type="button" id="add-calendar-btn" class="glass-btn">Calendar</button>
     </nav>
 
@@ -57,14 +81,11 @@
     </div>
   </main>
 
-  <dialog id="card-lightbox" class="card-lightbox" aria-label="Static Wedding Invitation Card">
+  <dialog id="card-lightbox" class="card-lightbox" aria-label="4K Invitation Preview">
     <div class="lightbox-inner">
-      <img
-        src="./assets/wedding-invitation.jpg"
-        alt="Mr. Kunwarjit and Mrs. Amarjeet Khandpur request the honour of your presence at the wedding of their son Sundeep Singh Khandpur to Vivien Kong, daughter of Mr. William Kong and Mrs. Shirley Xue. Saturday, the twentieth of February, two thousand twenty-seven. 4:00 PM Ceremony, 5:30 PM Cocktail Hour, 6:45 PM Reception. Fairmont Pacific Rim, 1038 Canada Place, Vancouver, BC V6C 0B9, Canada."
-        loading="lazy">
+      <img id="lightbox-img" src="./assets/wedding-invitation-4k.png" alt="Wedding Invitation Card" class="is-rect">
       <div class="lightbox-actions">
-        <a class="lightbox-btn" href="./assets/wedding-invitation.jpg" download="Vivien-and-Sundeep-Wedding-Invitation.jpg">Save Card</a>
+        <a id="lightbox-save" class="lightbox-btn" href="./assets/wedding-invitation-4k.png" download="Vivien-and-Sundeep-Wedding-Invitation-4K.png">Save 4K</a>
         <button type="button" id="lightbox-close" class="lightbox-btn">Close</button>
       </div>
     </div>

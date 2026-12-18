@@ -7,6 +7,7 @@
   --gold-champagne: #dec079;
   --gold-light: #f5e5ba;
   --ink-espresso: #2b241d;
+  --ink-muted: #6e5f4f;
   --ring-focus: #8f6b2d;
   --font-serif: "Cormorant Garamond", "Baskerville", Georgia, serif;
   --font-sans: "Jost", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -49,9 +50,6 @@ body {
   outline-offset: 3px;
 }
 
-/* ============================================================================
-   FULL-SCREEN IMMERSIVE 4K VIDEO STAGE (Nearly Entire Viewport, Zero Cropping!)
-   ============================================================================ */
 .page-shell {
   position: relative;
   width: 100vw;
@@ -66,15 +64,23 @@ body {
     env(safe-area-inset-left);
 }
 
+/* ============================================================================
+   1. FULL-SCREEN 4K VIDEO STAGE (Crossfades Silkily Out When Complete!)
+   ============================================================================ */
 .cinema-stage {
   position: relative;
-  /* Fill almost the entire viewport edge-to-edge while preserving exact 9:16 proportions with zero cropping */
   height: min(100dvh, calc(100vw * 16 / 9));
   width: min(100vw, calc(100dvh * 9 / 16));
   max-width: 100vw;
   max-height: 100dvh;
   overflow: hidden;
   background-color: transparent;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 
 @media (min-aspect-ratio: 9/16) {
@@ -82,6 +88,12 @@ body {
     -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
   }
+}
+
+body.showing-cards .cinema-stage {
+  opacity: 0;
+  transform: scale(0.972);
+  pointer-events: none;
 }
 
 .cinema-video {
@@ -93,7 +105,7 @@ body {
   cursor: pointer;
 }
 
-/* Ultra-fine champagne-gold progress hairline along the very bottom edge */
+/* Subtle champagne-gold playback hairline along the bottom edge (fades out when cards appear) */
 .video-progress-track {
   position: fixed;
   inset-inline: 0;
@@ -102,6 +114,11 @@ body {
   background: rgba(127, 95, 43, 0.10);
   pointer-events: none;
   z-index: 20;
+  transition: opacity 0.7s ease;
+}
+
+body.showing-cards .video-progress-track {
+  opacity: 0;
 }
 
 .video-progress-fill {
@@ -112,14 +129,136 @@ body {
 }
 
 /* ============================================================================
-   ALMOST-TRANSPARENT FLOATING GLASS CONTROLS (RSVP + Card + Calendar + Sound)
+   2. 4K SIDE-BY-SIDE CARDS SHOWCASE (Revealed Smoothly After Video Ends!)
+   ============================================================================ */
+.cards-gallery {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 2.4dvh, 22px);
+  padding:
+    max(22px, env(safe-area-inset-top))
+    clamp(12px, 3vw, 44px)
+    calc(max(18px, env(safe-area-inset-bottom)) + 64px);
+  opacity: 0;
+  transform: translateY(18px) scale(0.972);
+  pointer-events: none;
+  transition:
+    opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s,
+    transform 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+  will-change: opacity, transform;
+}
+
+body.showing-cards .cards-gallery {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+.cards-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.6vw, 36px);
+  width: 100%;
+  max-width: 1280px;
+}
+
+.suite-card-btn {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(16px) scale(0.975);
+  transition:
+    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+body.showing-cards .suite-card-btn {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+body.showing-cards .suite-card-btn:nth-child(1) { transition-delay: 0.24s; }
+body.showing-cards .suite-card-btn:nth-child(2) { transition-delay: 0.38s; }
+body.showing-cards .suite-card-btn:nth-child(3) { transition-delay: 0.52s; }
+
+/* Single-card mode (Wedding-Only /): generous 4K centerpiece */
+.cards-row-single .suite-card-btn {
+  width: min(86vw, calc(76dvh * 5 / 7), 530px);
+}
+
+/* Multi-card side-by-side mode (Wedding & Brunch /weekend/): crisp 3-up horizontal spread! */
+.cards-row-trio .suite-card-btn.card-rect {
+  width: min(31.5vw, calc(70dvh * 5 / 7), 385px);
+}
+
+.cards-row-trio .suite-card-btn.card-oval {
+  width: min(29.5vw, calc(66dvh * 4 / 5.25), 358px);
+}
+
+.suite-card-btn img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease;
+}
+
+.suite-card-btn.card-rect img {
+  border-radius: 3px;
+  box-shadow:
+    0 26px 58px -16px rgba(56, 38, 24, 0.24),
+    0 8px 20px -8px rgba(56, 38, 24, 0.14);
+}
+
+.suite-card-btn.card-oval img {
+  filter:
+    drop-shadow(0 20px 30px rgba(56, 38, 24, 0.20))
+    drop-shadow(0 5px 10px rgba(56, 38, 24, 0.11));
+}
+
+.suite-card-btn:hover img {
+  transform: translateY(-4px) scale(1.018);
+}
+
+.gallery-hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.20em;
+  text-transform: uppercase;
+  color: rgba(84, 68, 50, 0.62);
+  opacity: 0;
+  transition: opacity 0.9s ease 0.65s;
+}
+
+body.showing-cards .gallery-hint {
+  opacity: 1;
+}
+
+/* ============================================================================
+   3. ALMOST-TRANSPARENT FLOATING GLASS CONTROLS (Replay + RSVP + Calendar)
    ============================================================================ */
 .floating-dock {
   position: fixed;
   inset-inline-start: 50%;
-  inset-block-end: max(12px, env(safe-area-inset-bottom));
+  inset-block-end: max(14px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  z-index: 15;
+  z-index: 16;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -134,46 +273,69 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-block-size: 40px;
-  padding: 0 18px;
+  min-block-size: 38px;
+  padding: 0 17px;
   border-radius: 999px;
-  border: 1px solid rgba(154, 120, 58, 0.30);
-  background: rgba(250, 246, 238, 0.22);
+  border: 1px solid rgba(154, 120, 58, 0.28);
+  background: rgba(250, 246, 238, 0.20);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: rgba(43, 36, 29, 0.78);
+  color: rgba(43, 36, 29, 0.76);
   text-decoration: none;
   white-space: nowrap;
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: 0.70rem;
   font-weight: 400;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(48, 32, 18, 0.06);
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.2s ease;
+  box-shadow: 0 4px 14px rgba(48, 32, 18, 0.05);
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, opacity 0.45s ease, transform 0.22s ease;
 }
 
 .glass-btn:hover {
-  background: rgba(250, 246, 238, 0.58);
-  border-color: rgba(154, 120, 58, 0.58);
+  background: rgba(250, 246, 238, 0.56);
+  border-color: rgba(154, 120, 58, 0.56);
   color: var(--ink-espresso);
   transform: translateY(-1px);
 }
 
-/* RSVP primary accent: still whisper-sheer & almost transparent, gently distinguished */
+.glass-btn[hidden] {
+  display: none;
+}
+
 .glass-btn-rsvp {
-  padding: 0 24px;
-  background: rgba(179, 140, 69, 0.16);
-  border-color: rgba(145, 108, 44, 0.44);
-  color: rgba(43, 33, 22, 0.88);
+  padding: 0 22px;
+  background: rgba(179, 140, 69, 0.14);
+  border-color: rgba(145, 108, 44, 0.40);
+  color: rgba(43, 33, 22, 0.86);
   font-weight: 500;
 }
 
 .glass-btn-rsvp:hover {
-  background: rgba(179, 140, 69, 0.34);
-  border-color: rgba(132, 96, 36, 0.72);
+  background: rgba(179, 140, 69, 0.32);
+  border-color: rgba(132, 96, 36, 0.70);
   color: #1f1710;
+}
+
+/* Compact small translucent Replay button */
+.glass-btn-replay {
+  min-block-size: 36px;
+  padding: 0 13px;
+  font-size: 0.65rem;
+  letter-spacing: 0.15em;
+  background: rgba(250, 246, 238, 0.18);
+  border-color: rgba(154, 120, 58, 0.26);
+  color: rgba(56, 46, 36, 0.74);
+}
+
+.glass-btn-replay svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  fill: none;
+  flex-shrink: 0;
 }
 
 /* Floating Sound Toggle Pill (top-right, almost transparent — hidden until audioUrl is set) */
@@ -185,16 +347,16 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-block-size: 40px;
+  min-block-size: 38px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(154, 120, 58, 0.30);
-  background: rgba(250, 246, 238, 0.22);
+  border: 1px solid rgba(154, 120, 58, 0.28);
+  background: rgba(250, 246, 238, 0.20);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: rgba(43, 36, 29, 0.78);
+  color: rgba(43, 36, 29, 0.76);
   font-family: var(--font-sans);
-  font-size: 0.70rem;
+  font-size: 0.68rem;
   font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -204,7 +366,7 @@ body {
 
 .sound-pill:hover {
   background: rgba(250, 246, 238, 0.56);
-  border-color: rgba(154, 120, 58, 0.58);
+  border-color: rgba(154, 120, 58, 0.56);
   color: var(--ink-espresso);
 }
 
@@ -238,26 +400,26 @@ body {
   50% { height: 11px; }
 }
 
-/* Almost-transparent Replay / Resume pill (only visible when paused or finished) */
+/* Mid-playback translucent Resume pill (only visible if user manually pauses mid-video) */
 .stage-overlay-btn {
   position: fixed;
   inset-inline-start: 50%;
-  inset-block-end: calc(max(12px, env(safe-area-inset-bottom)) + 50px);
+  inset-block-end: calc(max(14px, env(safe-area-inset-bottom)) + 48px);
   transform: translateX(-50%);
-  z-index: 15;
+  z-index: 16;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 38px;
-  padding: 0 18px;
+  min-block-size: 36px;
+  padding: 0 16px;
   border-radius: 999px;
-  border: 1px solid rgba(154, 120, 58, 0.34);
-  background: rgba(250, 246, 238, 0.28);
+  border: 1px solid rgba(154, 120, 58, 0.32);
+  background: rgba(250, 246, 238, 0.24);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: rgba(43, 36, 29, 0.80);
+  color: rgba(43, 36, 29, 0.78);
   font-family: var(--font-sans);
-  font-size: 0.70rem;
+  font-size: 0.68rem;
   font-weight: 400;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -266,8 +428,8 @@ body {
 }
 
 .stage-overlay-btn:hover {
-  background: rgba(250, 246, 238, 0.62);
-  border-color: rgba(154, 120, 58, 0.62);
+  background: rgba(250, 246, 238, 0.60);
+  border-color: rgba(154, 120, 58, 0.60);
   color: var(--ink-espresso);
 }
 
@@ -275,75 +437,114 @@ body {
   display: none;
 }
 
-/* Native <dialog> Lightbox for Static 4K Card Inspection */
+/* ============================================================================
+   4. INDIVIDUAL 4K CARD LIGHTBOX (<dialog>)
+   ============================================================================ */
 dialog.card-lightbox {
   padding: 0;
   border: 0;
   background: transparent;
-  max-width: min(94vw, 680px);
-  max-height: 92dvh;
-  overflow: auto;
+  max-width: min(94vw, 760px);
+  max-height: 94dvh;
+  overflow: visible;
 }
 
 dialog.card-lightbox::backdrop {
-  background: rgba(28, 22, 17, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(26, 20, 15, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .lightbox-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 6px;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px;
 }
 
 .lightbox-inner img {
-  max-width: 100%;
+  max-width: min(92vw, 700px);
+  max-height: 82dvh;
   width: auto;
   height: auto;
+  display: block;
+}
+
+.lightbox-inner img.is-rect {
   border-radius: 4px;
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.48);
+}
+
+.lightbox-inner img.is-oval {
+  filter: drop-shadow(0 26px 46px rgba(0, 0, 0, 0.48));
 }
 
 .lightbox-actions {
-  position: sticky;
-  bottom: 8px;
   display: flex;
   gap: 10px;
 }
 
 .lightbox-btn {
-  min-block-size: 42px;
-  padding: 8px 20px;
+  min-block-size: 40px;
+  padding: 0 20px;
   border-radius: 999px;
-  border: 1px solid rgba(245, 229, 186, 0.55);
-  background: rgba(43, 36, 29, 0.82);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(245, 229, 186, 0.42);
+  background: rgba(43, 36, 29, 0.56);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: var(--gold-light);
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-sans);
-  font-size: 0.73rem;
+  font-size: 0.70rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   cursor: pointer;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
 }
 
-@media (max-width: 440px) {
+.lightbox-btn:hover {
+  background: rgba(43, 36, 29, 0.84);
+  border-color: rgba(245, 229, 186, 0.75);
+}
+
+@media (max-width: 520px) {
+  .cards-row-trio {
+    gap: 8px;
+  }
+  .cards-row-trio .suite-card-btn.card-rect {
+    width: 32.5vw;
+  }
+  .cards-row-trio .suite-card-btn.card-oval {
+    width: 30vw;
+  }
   .floating-dock {
     gap: 6px;
   }
   .glass-btn {
     padding: 0 13px;
-    font-size: 0.67rem;
+    font-size: 0.65rem;
     letter-spacing: 0.14em;
   }
   .glass-btn-rsvp {
     padding: 0 18px;
+  }
+  .glass-btn-replay {
+    padding: 0 11px;
+    font-size: 0.62rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cinema-stage,
+  .cards-gallery,
+  .suite-card-btn,
+  .gallery-hint {
+    transition-duration: 0.2s;
+    transition-delay: 0s !important;
   }
 }
