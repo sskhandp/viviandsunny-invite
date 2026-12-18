@@ -28,6 +28,7 @@ html, body {
 body {
   font-family: var(--font-serif);
   background:
+    url("./floral-linen-bg.jpg") center / cover no-repeat,
     radial-gradient(ellipse 90% 60% at 32% 24%, var(--bg-linen-light) 0%, var(--bg-linen) 58%, var(--bg-linen-deep) 100%);
   -webkit-font-smoothing: antialiased;
 }
@@ -60,36 +61,23 @@ body {
 }
 
 /* ============================================================================
-   1. FULL-VIEWPORT 4K VIDEO STAGE (Trims Outer Linen Margins Safely -> Bigger Card!)
-   All video content (cards, feather, finale) sits inside y=[7.3%..90.6%], x=[7.8%..92.2%],
-   so scaling ~1.16x fills nearly the ENTIRE screen with ZERO clipping!
+   1. FULL-VIEWPORT 4K WIDESCREEN (16:9) VIDEO STAGE
+      - Desktop / Landscape (15:10 to 21:10): Full-bleed edge-to-edge 100vw x 100dvh!
+      - Portrait / Ultra-wide: Clean 16:9 framing seamlessly blended into matching linen!
    ============================================================================ */
 .cinema-stage {
   position: relative;
-  height: min(114dvh, calc(114vw * 16 / 9));
-  width: min(114vw, calc(114dvh * 9 / 16));
+  width: min(100vw, calc(100dvh * 16 / 9));
+  height: min(100dvh, calc(100vw * 9 / 16));
   flex-shrink: 0;
   overflow: hidden;
   background-color: transparent;
   opacity: 1;
-  transform: translateY(-0.4%) scale(1);
+  transform: scale(1);
   transition:
     opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1),
     transform 1.15s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: opacity, transform;
-}
-
-@media (min-aspect-ratio: 9/16) {
-  .cinema-stage {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
-  }
-}
-
-body.showing-cards .cinema-stage {
-  opacity: 0;
-  transform: translateY(-0.4%) scale(0.972);
-  pointer-events: none;
 }
 
 .cinema-video {
@@ -99,6 +87,38 @@ body.showing-cards .cinema-stage {
   object-fit: contain;
   background-color: transparent;
   cursor: pointer;
+}
+
+@media (min-aspect-ratio: 15/10) and (max-aspect-ratio: 21/10) {
+  .cinema-stage {
+    width: 100vw;
+    height: 100dvh;
+  }
+  .cinema-video {
+    object-fit: cover;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .cinema-stage {
+    width: 112vw;
+    height: calc(112vw * 9 / 16);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  }
+}
+
+@media (min-aspect-ratio: 21/10) {
+  .cinema-stage {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 3%, #000 97%, transparent 100%);
+  }
+}
+
+body.showing-cards .cinema-stage {
+  opacity: 0;
+  transform: scale(0.985);
+  pointer-events: none;
 }
 
 /* Whisper-fine champagne-gold progress hairline along very bottom edge */
