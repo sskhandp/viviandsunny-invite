@@ -33,33 +33,28 @@
         playsinline
         preload="auto">
       </video>
-
-      <button type="button" id="sound-pill" class="sound-pill" hidden aria-label="Play music">
-        <span class="sound-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-        <span id="sound-pill-label">Tap for Sound</span>
-      </button>
-
-      <button type="button" id="stage-overlay-btn" class="stage-overlay-btn" hidden>
-        <span id="stage-overlay-label">Replay Invitation</span>
-      </button>
-
-      <div class="video-progress-track" aria-hidden="true">
-        <div id="video-progress-fill" class="video-progress-fill"></div>
-      </div>
     </section>
 
-    <section class="action-dock" aria-label="Wedding actions">
-      <a id="rsvp-link" class="rsvp-btn" href="https://withjoy.com/sundeepkhandpur-and-vivienkong" rel="noopener noreferrer">
-        RSVP &amp; Wedding Website
+    <button type="button" id="sound-pill" class="sound-pill" hidden aria-label="Play music">
+      <span class="sound-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="sound-pill-label">Tap for Sound</span>
+    </button>
+
+    <button type="button" id="stage-overlay-btn" class="stage-overlay-btn" hidden>
+      <span id="stage-overlay-label">Replay</span>
+    </button>
+
+    <nav class="floating-dock" aria-label="Wedding actions">
+      <a id="rsvp-link" class="glass-btn glass-btn-rsvp" href="https://withjoy.com/sundeepkhandpur-and-vivienkong" rel="noopener noreferrer">
+        RSVP
       </a>
+      <button type="button" id="view-static-btn" class="glass-btn">Card</button>
+      <button type="button" id="add-calendar-btn" class="glass-btn">Calendar</button>
+    </nav>
 
-      <div class="secondary-row">
-        <button type="button" id="view-static-btn" class="outline-btn">View Card</button>
-        <button type="button" id="add-calendar-btn" class="outline-btn">Add to Calendar</button>
-      </div>
-
-      <p class="suite-meta">February 20, 2027 · Vancouver</p>
-    </section>
+    <div class="video-progress-track" aria-hidden="true">
+      <div id="video-progress-fill" class="video-progress-fill"></div>
+    </div>
   </main>
 
   <dialog id="card-lightbox" class="card-lightbox" aria-label="Static Wedding Invitation Card">

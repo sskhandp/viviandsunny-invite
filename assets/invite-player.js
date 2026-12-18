@@ -133,7 +133,7 @@ const INVITATION_CONFIG = {
 
     video.addEventListener("ended", () => {
       if (progressFill) progressFill.style.width = "100%";
-      showOverlay("Replay Invitation");
+      showOverlay("Replay");
     });
 
     video.addEventListener("click", () => {
