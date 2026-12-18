@@ -18,11 +18,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/invite-player.css">
 </head>
-<body data-asset-prefix="./assets/">
+<body data-asset-prefix="./assets/" data-cards-at="13.40">
   <main class="page-shell">
     <h1 class="sr-only">Vivien Kong and Sundeep Singh Khandpur — Wedding Invitation, February 20, 2027</h1>
 
-    <section class="cinema-stage" aria-label="Animated Wedding Invitation">
+    <section id="cinema-stage" class="cinema-stage" aria-label="Animated Wedding Invitation">
+      <img class="cinema-poster" src="./assets/poster-envelope-4k.jpg" alt="" aria-hidden="true">
       <video
         id="invite-video"
         class="cinema-video"
@@ -60,11 +61,10 @@
       <span id="sound-pill-label">Tap for Sound</span>
     </button>
 
-    <button type="button" id="stage-overlay-btn" class="stage-overlay-btn" hidden>
-      <span id="stage-overlay-label">Resume</span>
-    </button>
-
     <nav class="floating-dock" aria-label="Wedding actions">
+      <button type="button" id="stage-overlay-btn" class="glass-btn glass-btn-replay" hidden>
+        <span id="stage-overlay-label">Resume</span>
+      </button>
       <button type="button" id="replay-btn" class="glass-btn glass-btn-replay" hidden aria-label="Replay video">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         <span>Replay</span>

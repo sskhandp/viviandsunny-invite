@@ -80,13 +80,31 @@ body {
   will-change: opacity, transform;
 }
 
+.cinema-poster,
 .cinema-video {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   background-color: transparent;
+}
+
+.cinema-poster {
+  pointer-events: none;
+  z-index: 1;
+}
+
+.cinema-video {
+  z-index: 2;
   cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.18s ease-out;
+}
+
+.cinema-stage.is-video-ready .cinema-video {
+  opacity: 1;
 }
 
 @media (min-aspect-ratio: 15/10) and (max-aspect-ratio: 21/10) {
@@ -94,6 +112,7 @@ body {
     width: 100vw;
     height: 100dvh;
   }
+  .cinema-poster,
   .cinema-video {
     object-fit: cover;
   }
@@ -115,9 +134,13 @@ body {
   }
 }
 
+/* Keep open velvet folio & card visible underneath while 4K cards rise cleanly on top -> card NEVER disappears! */
 body.showing-cards .cinema-stage {
   opacity: 0;
-  transform: scale(0.985);
+  transform: scale(0.992);
+  transition:
+    opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.24s,
+    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.24s;
   pointer-events: none;
 }
 
@@ -160,17 +183,17 @@ body.showing-cards .video-progress-track {
     clamp(10px, 2vw, 32px)
     calc(max(12px, env(safe-area-inset-bottom)) + 48px);
   opacity: 0;
-  transform: translateY(18px) scale(0.972);
+  transform: scale(0.968);
   pointer-events: none;
   transition:
-    opacity 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s,
-    transform 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.18s;
+    opacity 0.92s cubic-bezier(0.22, 1, 0.36, 1) 0s,
+    transform 0.92s cubic-bezier(0.22, 1, 0.36, 1) 0s;
   will-change: opacity, transform;
 }
 
 body.showing-cards .cards-gallery {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: scale(1);
   pointer-events: auto;
 }
 
@@ -196,21 +219,21 @@ body.showing-cards .cards-gallery {
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transform: translateY(16px) scale(0.975);
+  transform: scale(0.972);
   transition:
-    opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.90s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.90s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, opacity;
 }
 
 body.showing-cards .suite-card-btn {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: scale(1);
 }
 
-body.showing-cards .suite-card-btn:nth-child(1) { transition-delay: 0.22s; }
-body.showing-cards .suite-card-btn:nth-child(2) { transition-delay: 0.36s; }
-body.showing-cards .suite-card-btn:nth-child(3) { transition-delay: 0.50s; }
+body.showing-cards .suite-card-btn:nth-child(1) { transition-delay: 0s; }
+body.showing-cards .suite-card-btn:nth-child(2) { transition-delay: 0.10s; }
+body.showing-cards .suite-card-btn:nth-child(3) { transition-delay: 0.20s; }
 
 /* Single 4K card (Wedding-Only /): fills nearly full viewport height & width! */
 .cards-row-single .suite-card-btn {
@@ -283,14 +306,17 @@ body.showing-cards .suite-card-btn:nth-child(3) { transition-delay: 0.50s; }
 
 /* ============================================================================
    3. WHISPER-SHEER FLOATING CONTROLS
-      - Hidden while video is playing; softly revealed ONLY on hover/tap!
-      - Gently visible (Replay + RSVP) once 4K cards appear at the end!
+      - While video plays: positioned TOP-CENTER in pure open sunlit linen so
+        RSVP / Resume NEVER cover the fluttering golden peacock feather below!
+      - Once 4K cards appear (no peacock feather): Replay + RSVP rest cleanly at
+        BOTTOM-CENTER below the interactive cards!
    ============================================================================ */
 .floating-dock {
   position: fixed;
   inset-inline-start: 50%;
-  inset-block-end: max(12px, env(safe-area-inset-bottom));
-  transform: translate(-50%, 8px);
+  inset-block-start: max(16px, env(safe-area-inset-top));
+  inset-block-end: auto;
+  transform: translate(-50%, -6px);
   z-index: 16;
   display: inline-flex;
   align-items: center;
@@ -299,6 +325,13 @@ body.showing-cards .suite-card-btn:nth-child(3) { transition-delay: 0.50s; }
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Once 4K interactive cards are shown (peacock feather gone), place Replay + RSVP cleanly at bottom-center */
+body.showing-cards .floating-dock {
+  inset-block-start: auto;
+  inset-block-end: max(12px, env(safe-area-inset-bottom));
+  transform: translate(-50%, 0);
 }
 
 /* Reveal gently on hover/active pointer while video is playing, or always when paused/showing cards! */

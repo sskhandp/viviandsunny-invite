@@ -10,6 +10,7 @@ const INVITATION_CONFIG = {
 };
 
 (function initInvitationPlayer() {
+  const cinemaStage    = document.getElementById("cinema-stage");
   const video          = document.getElementById("invite-video");
   const progressFill   = document.getElementById("video-progress-fill");
   const overlayBtn     = document.getElementById("stage-overlay-btn");
@@ -29,7 +30,9 @@ const INVITATION_CONFIG = {
   if (rsvpLink) rsvpLink.href = INVITATION_CONFIG.rsvpUrl;
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const cardsAtSec = parseFloat(document.body.dataset.cardsAt || "0") || 0;
   let cardsShown = false;
+  let pauseAfterCrossfadeTimer = null;
 
   // ---------------------------------------------------------------------------
   // 1. Hover / Pointer Reveal (Hide buttons cleanly during video playback!)
@@ -137,23 +140,41 @@ const INVITATION_CONFIG = {
     document.body.classList.add("showing-cards");
     if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "false");
     if (replayBtn) replayBtn.hidden = false;
+    // Let the video keep smoothly dissolving beneath the rising 4K cards, then pause quietly
+    if (pauseAfterCrossfadeTimer) clearTimeout(pauseAfterCrossfadeTimer);
+    pauseAfterCrossfadeTimer = setTimeout(() => {
+      if (cardsShown && video && !video.paused) {
+        video.pause();
+      }
+    }, 1300);
   }
 
   function replayVideo() {
     if (!video) return;
+    if (pauseAfterCrossfadeTimer) {
+      clearTimeout(pauseAfterCrossfadeTimer);
+      pauseAfterCrossfadeTimer = null;
+    }
     cardsShown = false;
     document.body.classList.remove("showing-cards", "is-paused", "controls-visible");
     if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "true");
     if (replayBtn) replayBtn.hidden = true;
     if (progressFill) progressFill.style.width = "0%";
     hideOverlay();
+    if (cinemaStage) cinemaStage.classList.remove("is-video-ready");
     video.currentTime = 0;
     video.muted = true;
-    video.play().catch(() => {
+    video.play().then(markVideoReady).catch(() => {
       document.body.classList.add("is-paused");
       showOverlay("Tap to Play");
     });
     if (hasAudio && !audioUnlocked) enableSound();
+  }
+
+  function markVideoReady() {
+    if (cinemaStage && !cinemaStage.classList.contains("is-video-ready")) {
+      cinemaStage.classList.add("is-video-ready");
+    }
   }
 
   function attemptAutoplay() {
@@ -177,11 +198,14 @@ const INVITATION_CONFIG = {
   }
 
   if (video) {
+    video.addEventListener("playing", markVideoReady);
     video.addEventListener("timeupdate", () => {
+      if (video.currentTime > 0.02) markVideoReady();
       if (!video.duration || video.duration <= 0) return;
-      const pct = Math.min(100, (video.currentTime / video.duration) * 100);
+      const targetEnd = (cardsAtSec > 0 && cardsAtSec < video.duration) ? cardsAtSec : video.duration;
+      const pct = Math.min(100, (video.currentTime / targetEnd) * 100);
       if (progressFill) progressFill.style.width = pct.toFixed(2) + "%";
-      if (!cardsShown && video.duration - video.currentTime <= 0.45) {
+      if (!cardsShown && (video.currentTime >= targetEnd || video.duration - video.currentTime <= 0.45)) {
         transitionToCards();
       }
     });
