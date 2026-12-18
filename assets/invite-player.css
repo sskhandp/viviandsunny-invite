@@ -269,6 +269,11 @@ body.showing-cards .suite-card-btn:nth-child(3) { transition-delay: 0.20s; }
     drop-shadow(0 5px 10px rgba(56, 38, 24, 0.11));
 }
 
+.suite-card-btn:focus,
+.suite-card-btn:focus-visible {
+  outline: none;
+}
+
 .suite-card-btn:hover img {
   transform: translateY(-4px) scale(1.016);
 }
@@ -531,10 +536,16 @@ body.showing-cards .sound-pill,
 dialog.card-lightbox {
   padding: 0;
   border: 0;
+  outline: none;
   background: transparent;
   max-width: 96vw;
   max-height: 96dvh;
   overflow: visible;
+}
+
+dialog.card-lightbox:focus,
+dialog.card-lightbox:focus-visible {
+  outline: none;
 }
 
 dialog.card-lightbox::backdrop {
@@ -549,7 +560,9 @@ dialog.card-lightbox::backdrop {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  padding: 4px;
+  padding: 0;
+  border: 0;
+  outline: none;
 }
 
 .lightbox-inner img {
@@ -558,6 +571,8 @@ dialog.card-lightbox::backdrop {
   width: auto;
   height: auto;
   display: block;
+  border: 0;
+  outline: none;
 }
 
 .lightbox-inner img.is-rect {

@@ -280,7 +280,11 @@ const INVITATION_CONFIG = {
         lightboxSave.href = src;
         lightboxSave.setAttribute("download", downloadName);
       }
+      btn.blur();
       lightbox.showModal();
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
     });
   });
 
@@ -290,6 +294,11 @@ const INVITATION_CONFIG = {
   if (lightbox) {
     lightbox.addEventListener("click", (e) => {
       if (e.target === lightbox) lightbox.close();
+    });
+    lightbox.addEventListener("close", () => {
+      if (document.activeElement && typeof document.activeElement.blur === "function") {
+        document.activeElement.blur();
+      }
     });
   }
 })();
