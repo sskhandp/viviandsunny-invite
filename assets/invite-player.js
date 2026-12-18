@@ -1,5 +1,5 @@
 // =============================================================================
-// Vivien & Sundeep — 4K Autoplay Invitation & Smooth Cards Showcase Controller
+// Vivien & Sundeep — 4K Full-Screen Invitation & Smooth Cards Showcase
 // To enable background music, paste your audio file path or direct URL below.
 // =============================================================================
 const INVITATION_CONFIG = {
@@ -19,7 +19,6 @@ const INVITATION_CONFIG = {
   const soundLabel     = document.getElementById("sound-pill-label");
   const bgAudio        = document.getElementById("bg-audio");
   const rsvpLink       = document.getElementById("rsvp-link");
-  const icsBtn         = document.getElementById("add-calendar-btn");
   const cardsGallery   = document.getElementById("cards-gallery");
   const cardButtons    = document.querySelectorAll(".suite-card-btn");
   const lightbox       = document.getElementById("card-lightbox");
@@ -33,7 +32,31 @@ const INVITATION_CONFIG = {
   let cardsShown = false;
 
   // ---------------------------------------------------------------------------
-  // 1. Optional Background Music (Unlocked smoothly on first guest tap)
+  // 1. Hover / Pointer Reveal (Hide buttons cleanly during video playback!)
+  // ---------------------------------------------------------------------------
+  let hideControlsTimer = null;
+
+  function revealControlsTemporarily(ms) {
+    document.body.classList.add("controls-visible");
+    if (hideControlsTimer) clearTimeout(hideControlsTimer);
+    hideControlsTimer = setTimeout(() => {
+      document.body.classList.remove("controls-visible");
+    }, ms);
+  }
+
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse" && !cardsShown) {
+      revealControlsTemporarily(2000);
+    }
+  }, { passive: true });
+
+  document.addEventListener("mouseleave", () => {
+    if (hideControlsTimer) clearTimeout(hideControlsTimer);
+    document.body.classList.remove("controls-visible");
+  });
+
+  // ---------------------------------------------------------------------------
+  // 2. Optional Background Music (Unlocked smoothly on first guest tap)
   // ---------------------------------------------------------------------------
   let audioFadeRaf = null;
   let audioUnlocked = false;
@@ -93,7 +116,7 @@ const INVITATION_CONFIG = {
   }
 
   // ---------------------------------------------------------------------------
-  // 2. Smooth Crossfade: 4K Video -> Side-by-Side 4K Cards Showcase (+ Replay!)
+  // 3. Smooth Crossfade: 4K Video -> Side-by-Side 4K Cards Showcase (+ Replay!)
   // ---------------------------------------------------------------------------
   function showOverlay(text) {
     if (!overlayBtn || !overlayLabel) return;
@@ -109,6 +132,7 @@ const INVITATION_CONFIG = {
     if (cardsShown) return;
     cardsShown = true;
     hideOverlay();
+    document.body.classList.remove("is-paused");
     if (progressFill) progressFill.style.width = "100%";
     document.body.classList.add("showing-cards");
     if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "false");
@@ -118,14 +142,17 @@ const INVITATION_CONFIG = {
   function replayVideo() {
     if (!video) return;
     cardsShown = false;
-    document.body.classList.remove("showing-cards");
+    document.body.classList.remove("showing-cards", "is-paused", "controls-visible");
     if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "true");
     if (replayBtn) replayBtn.hidden = true;
     if (progressFill) progressFill.style.width = "0%";
     hideOverlay();
     video.currentTime = 0;
     video.muted = true;
-    video.play().catch(() => showOverlay("Tap to Play"));
+    video.play().catch(() => {
+      document.body.classList.add("is-paused");
+      showOverlay("Tap to Play");
+    });
     if (hasAudio && !audioUnlocked) enableSound();
   }
 
@@ -139,7 +166,13 @@ const INVITATION_CONFIG = {
     video.muted = true;
     const p = video.play();
     if (p && typeof p.then === "function") {
-      p.then(() => hideOverlay()).catch(() => showOverlay("Tap to Play"));
+      p.then(() => {
+        document.body.classList.remove("is-paused");
+        hideOverlay();
+      }).catch(() => {
+        document.body.classList.add("is-paused");
+        showOverlay("Tap to Play");
+      });
     }
   }
 
@@ -148,16 +181,21 @@ const INVITATION_CONFIG = {
       if (!video.duration || video.duration <= 0) return;
       const pct = Math.min(100, (video.currentTime / video.duration) * 100);
       if (progressFill) progressFill.style.width = pct.toFixed(2) + "%";
-      // Begin ultra-smooth crossfade right as the final lockup completes!
       if (!cardsShown && video.duration - video.currentTime <= 0.45) {
         transitionToCards();
       }
     });
 
-    video.addEventListener("play", () => hideOverlay());
+    video.addEventListener("play", () => {
+      document.body.classList.remove("is-paused");
+      hideOverlay();
+    });
 
     video.addEventListener("pause", () => {
-      if (!video.ended && !cardsShown) showOverlay("Resume");
+      if (!video.ended && !cardsShown) {
+        document.body.classList.add("is-paused");
+        showOverlay("Resume");
+      }
     });
 
     video.addEventListener("ended", () => {
@@ -166,6 +204,7 @@ const INVITATION_CONFIG = {
 
     video.addEventListener("click", () => {
       if (cardsShown) return;
+      revealControlsTemporarily(2600);
       if (hasAudio && !audioUnlocked && !video.paused) {
         enableSound();
         return;
@@ -200,7 +239,7 @@ const INVITATION_CONFIG = {
   }
 
   // ---------------------------------------------------------------------------
-  // 3. Individual 4K Card Click -> Full-Size 4K Lightbox (<dialog>)
+  // 4. Individual 4K Card Click -> Full-Size 4K Lightbox (<dialog>)
   // ---------------------------------------------------------------------------
   cardButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -227,36 +266,6 @@ const INVITATION_CONFIG = {
   if (lightbox) {
     lightbox.addEventListener("click", (e) => {
       if (e.target === lightbox) lightbox.close();
-    });
-  }
-
-  // ---------------------------------------------------------------------------
-  // 4. Calendar Download (.ics — Page-Scoped Events)
-  // ---------------------------------------------------------------------------
-  if (icsBtn) {
-    icsBtn.addEventListener("click", () => {
-      const cfg = window.INVITE_CALENDAR || {
-        filename: "Vivien-and-Sundeep-Wedding.ics",
-        events: []
-      };
-      const ics = [
-        "BEGIN:VCALENDAR",
-        "VERSION:2.0",
-        "PRODID:-//Vivien and Sundeep Wedding//EN",
-        "CALSCALE:GREGORIAN",
-        ...cfg.events,
-        "END:VCALENDAR"
-      ].join("\r\n");
-
-      const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = cfg.filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
   }
 })();
