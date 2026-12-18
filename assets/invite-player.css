@@ -288,6 +288,68 @@ body.showing-cards .suite-card-btn {
   transform: translateY(-4px) scale(1.016);
 }
 
+/* ============================================================================
+   LIVE HOT-FOIL GOLD SHIMMER OVERLAY (Pixel-Masked Strictly to Couple Names!)
+   ============================================================================ */
+.card-face-stack {
+  position: relative;
+  display: block;
+  width: 100%;
+  line-height: 0;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.38s ease;
+}
+
+.foil-shimmer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  opacity: 0;
+  transition: opacity 0.65s ease;
+}
+
+.foil-shimmer[hidden] {
+  display: none;
+}
+
+body.showing-cards .foil-shimmer:not([hidden]),
+dialog.card-lightbox.is-open .foil-shimmer:not([hidden]) {
+  opacity: 1;
+}
+
+.foil-shimmer::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background: linear-gradient(
+    112deg,
+    rgba(255, 246, 206, 0) 30%,
+    rgba(114, 76, 18, 0.34) 38%,
+    rgba(236, 196, 98, 0.68) 44%,
+    rgba(255, 253, 236, 1.0) 50%,
+    rgba(245, 212, 122, 0.76) 56%,
+    rgba(255, 246, 206, 0) 65%
+  );
+  transform: translate3d(-115%, 0, 0);
+  will-change: transform;
+  animation: foilGlintSweep 4.6s cubic-bezier(0.36, 0.04, 0.24, 1) var(--foil-delay, 0.35s) infinite;
+}
+
+@keyframes foilGlintSweep {
+  0%, 16% {
+    transform: translate3d(-115%, 0, 0);
+  }
+  58%, 100% {
+    transform: translate3d(115%, 0, 0);
+  }
+}
+
 /* Whisper-small translucent Flip icon revealed on hover over the flippable card */
 .card-flip-btn {
   position: absolute;
@@ -393,7 +455,7 @@ body.showing-cards .suite-card-slot:focus-within .card-flip-btn {
   transition: none !important;
 }
 
-.suite-card-btn:not(.is-flippable):hover img {
+.suite-card-btn:not(.is-flippable):hover .card-face-stack {
   transform: translateY(-4px) scale(1.016);
 }
 
@@ -697,6 +759,14 @@ dialog.card-lightbox.is-open::backdrop {
   outline: none;
 }
 
+.lightbox-card-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  transform-origin: center center;
+  will-change: transform;
+}
+
 .lightbox-inner img {
   max-width: 95vw;
   max-height: 88dvh;
@@ -705,8 +775,6 @@ dialog.card-lightbox.is-open::backdrop {
   display: block;
   border: 0;
   outline: none;
-  transform-origin: center center;
-  will-change: transform;
 }
 
 .lightbox-inner img.is-rect {
@@ -773,5 +841,9 @@ dialog.card-lightbox.is-open .lightbox-actions {
   .floating-dock {
     transition-duration: 0.2s;
     transition-delay: 0s !important;
+  }
+  .foil-shimmer::before {
+    animation: none;
+    opacity: 0;
   }
 }

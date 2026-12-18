@@ -23,7 +23,9 @@ const INVITATION_CONFIG = {
   const cardsGallery   = document.getElementById("cards-gallery");
   const cardButtons    = document.querySelectorAll(".suite-card-btn");
   const lightbox       = document.getElementById("card-lightbox");
+  const lightboxWrap   = document.getElementById("lightbox-card-wrap");
   const lightboxImg    = document.getElementById("lightbox-img");
+  const lightboxFoil   = document.getElementById("lightbox-foil-shimmer");
   const lightboxFlip   = document.getElementById("lightbox-flip");
   const lightboxSave   = document.getElementById("lightbox-save");
   const lightboxClose  = document.getElementById("lightbox-close");
@@ -375,12 +377,27 @@ const INVITATION_CONFIG = {
       isFlipped,
       hasBack: Boolean(btn.dataset.backSrc),
       src: isFlipped ? btn.dataset.backSrc : (btn.dataset.cardSrc || ""),
+      foilMask: isFlipped ? (btn.dataset.backFoil || "") : (btn.dataset.cardFoil || ""),
       alt: isFlipped ? (btn.dataset.backAlt || "Card Back") : (btn.dataset.cardAlt || "Wedding Invitation Card"),
       downloadName: isFlipped
         ? (btn.dataset.backDownload || "Vivien-and-Sundeep-Card-Back.png")
         : (btn.dataset.cardDownload || "Vivien-and-Sundeep-Invitation.png"),
       shape: btn.dataset.cardShape || "rect"
     };
+  }
+
+  function applyLightboxFoil(maskUrl) {
+    if (!lightboxFoil) return;
+    if (maskUrl) {
+      const cssUrl = `url("${maskUrl}")`;
+      lightboxFoil.style.webkitMaskImage = cssUrl;
+      lightboxFoil.style.maskImage = cssUrl;
+      lightboxFoil.hidden = false;
+    } else {
+      lightboxFoil.hidden = true;
+      lightboxFoil.style.webkitMaskImage = "";
+      lightboxFoil.style.maskImage = "";
+    }
   }
 
   function setSlotMorphHidden(btn, hidden) {
@@ -413,10 +430,12 @@ const INVITATION_CONFIG = {
       activeSourceBtn = null;
     }
     lightboxRestRect = null;
-    if (lightboxImg) {
-      lightboxImg.style.transition = "";
-      lightboxImg.style.transform = "";
+    const morphTarget = lightboxWrap || lightboxImg;
+    if (morphTarget) {
+      morphTarget.style.transition = "";
+      morphTarget.style.transform = "";
     }
+    applyLightboxFoil("");
     if (lightbox) {
       lightbox.classList.remove("is-open");
       if (lightbox.open) lightbox.close();
@@ -428,16 +447,17 @@ const INVITATION_CONFIG = {
     if (!lightbox || !lightbox.open || isClosingLightbox) return;
     isClosingLightbox = true;
 
+    const morphTarget = lightboxWrap || lightboxImg;
     const srcEl = activeSourceBtn
-      ? (activeSourceBtn.querySelector(".flip-stage") || activeSourceBtn.querySelector("img") || activeSourceBtn)
+      ? (activeSourceBtn.querySelector(".flip-stage") || activeSourceBtn.querySelector(".card-face-stack") || activeSourceBtn.querySelector("img") || activeSourceBtn)
       : null;
-    if (!srcEl || !lightboxImg || prefersReducedMotion) {
+    if (!srcEl || !morphTarget || prefersReducedMotion) {
       finishLightboxClose();
       return;
     }
 
     const targetRect = srcEl.getBoundingClientRect();
-    const restRect = lightboxRestRect || lightboxImg.getBoundingClientRect();
+    const restRect = lightboxRestRect || morphTarget.getBoundingClientRect();
     if (!targetRect.width || !restRect.width) {
       finishLightboxClose();
       return;
@@ -448,8 +468,8 @@ const INVITATION_CONFIG = {
     const scale = targetRect.width / restRect.width;
 
     lightbox.classList.remove("is-open");
-    lightboxImg.style.transition = "transform 0.46s cubic-bezier(0.22, 1, 0.36, 1)";
-    lightboxImg.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
+    morphTarget.style.transition = "transform 0.46s cubic-bezier(0.22, 1, 0.36, 1)";
+    morphTarget.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
 
     if (lightboxCloseTimer) clearTimeout(lightboxCloseTimer);
     lightboxCloseTimer = setTimeout(finishLightboxClose, 470);
@@ -457,10 +477,11 @@ const INVITATION_CONFIG = {
 
   cardButtons.forEach((btn) => {
     btn.addEventListener("click", async () => {
-      if (!lightbox || !lightboxImg) return;
+      const morphTarget = lightboxWrap || lightboxImg;
+      if (!lightbox || !lightboxImg || !morphTarget) return;
       if (lightbox.open) finishLightboxClose();
 
-      const srcEl = btn.querySelector(".flip-stage") || btn.querySelector("img") || btn;
+      const srcEl = btn.querySelector(".flip-stage") || btn.querySelector(".card-face-stack") || btn.querySelector("img") || btn;
       const srcRect = srcEl.getBoundingClientRect();
       const face = getActiveFaceInfo(btn);
       const refImg = btn.querySelector(face.isFlipped ? ".flip-back" : "img");
@@ -472,6 +493,7 @@ const INVITATION_CONFIG = {
         lightboxImg.width = refImg.naturalWidth;
         lightboxImg.height = refImg.naturalHeight;
       }
+      applyLightboxFoil(face.foilMask);
       if (lightboxSave) {
         lightboxSave.href = face.src;
         lightboxSave.setAttribute("download", face.downloadName);
@@ -489,31 +511,31 @@ const INVITATION_CONFIG = {
       isClosingLightbox = false;
 
       lightbox.classList.remove("is-open");
-      lightboxImg.style.transition = "none";
-      lightboxImg.style.transform = "none";
+      morphTarget.style.transition = "none";
+      morphTarget.style.transform = "none";
       lightbox.showModal();
       if (document.activeElement && typeof document.activeElement.blur === "function") {
         document.activeElement.blur();
       }
 
-      const dstRect = lightboxImg.getBoundingClientRect();
+      const dstRect = morphTarget.getBoundingClientRect();
       lightboxRestRect = dstRect;
       const canAnimate = Boolean(!prefersReducedMotion && srcRect.width > 0 && dstRect.width > 0);
       if (canAnimate) {
         const dx = (srcRect.left + srcRect.width * 0.5) - (dstRect.left + dstRect.width * 0.5);
         const dy = (srcRect.top + srcRect.height * 0.5) - (dstRect.top + dstRect.height * 0.5);
         const scale = srcRect.width / dstRect.width;
-        lightboxImg.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
+        morphTarget.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
         setSlotMorphHidden(btn, true);
       }
 
-      void lightboxImg.offsetWidth;
+      void morphTarget.offsetWidth;
 
       requestAnimationFrame(() => {
         lightbox.classList.add("is-open");
         if (canAnimate) {
-          lightboxImg.style.transition = "transform 0.58s cubic-bezier(0.22, 1, 0.36, 1)";
-          lightboxImg.style.transform = "translate3d(0, 0, 0) scale(1)";
+          morphTarget.style.transition = "transform 0.58s cubic-bezier(0.22, 1, 0.36, 1)";
+          morphTarget.style.transform = "translate3d(0, 0, 0) scale(1)";
         }
       });
     });
@@ -522,7 +544,8 @@ const INVITATION_CONFIG = {
   if (lightboxFlip && lightboxImg) {
     let flippingLightbox = false;
     lightboxFlip.addEventListener("click", () => {
-      if (!activeSourceBtn || flippingLightbox) return;
+      const morphTarget = lightboxWrap || lightboxImg;
+      if (!activeSourceBtn || flippingLightbox || !morphTarget) return;
       flippingLightbox = true;
       activeSourceBtn.classList.toggle("is-flipped");
       const face = getActiveFaceInfo(activeSourceBtn);
@@ -533,6 +556,7 @@ const INVITATION_CONFIG = {
       if (prefersReducedMotion) {
         lightboxImg.src = face.src;
         lightboxImg.alt = face.alt;
+        applyLightboxFoil(face.foilMask);
         if (lightboxSave) {
           lightboxSave.href = face.src;
           lightboxSave.setAttribute("download", face.downloadName);
@@ -542,11 +566,12 @@ const INVITATION_CONFIG = {
       }
 
       // Smooth 3D mid-turn swap right inside the zoomed lightbox!
-      lightboxImg.style.transition = "transform 0.28s cubic-bezier(0.4, 0, 0.8, 0.6)";
-      lightboxImg.style.transform = "perspective(1600px) rotateY(90deg) scale(0.96)";
+      morphTarget.style.transition = "transform 0.28s cubic-bezier(0.4, 0, 0.8, 0.6)";
+      morphTarget.style.transform = "perspective(1600px) rotateY(90deg) scale(0.96)";
       setTimeout(async () => {
         lightboxImg.src = face.src;
         lightboxImg.alt = face.alt;
+        applyLightboxFoil(face.foilMask);
         if (lightboxSave) {
           lightboxSave.href = face.src;
           lightboxSave.setAttribute("download", face.downloadName);
@@ -554,12 +579,12 @@ const INVITATION_CONFIG = {
         if (typeof lightboxImg.decode === "function") {
           try { await lightboxImg.decode(); } catch (_) {}
         }
-        lightboxImg.style.transition = "none";
-        lightboxImg.style.transform = "perspective(1600px) rotateY(-90deg) scale(0.96)";
-        void lightboxImg.offsetWidth;
+        morphTarget.style.transition = "none";
+        morphTarget.style.transform = "perspective(1600px) rotateY(-90deg) scale(0.96)";
+        void morphTarget.offsetWidth;
         requestAnimationFrame(() => {
-          lightboxImg.style.transition = "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)";
-          lightboxImg.style.transform = "perspective(1600px) rotateY(0deg) scale(1)";
+          morphTarget.style.transition = "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)";
+          morphTarget.style.transform = "perspective(1600px) rotateY(0deg) scale(1)";
           setTimeout(() => { flippingLightbox = false; }, 390);
         });
       }, 280);

@@ -44,15 +44,23 @@
           aria-label="Open Wedding Invitation"
           data-video-rect="0.5,0.5,0.2808,0.6989"
           data-card-src="./assets/wedding-invitation-4k.png"
+          data-card-foil="./assets/main-names-foil-mask.png"
           data-card-download="Vivien-and-Sundeep-Wedding-Invitation.png"
           data-card-shape="rect"
           data-card-alt="Mr. Kunwarjit and Mrs. Amarjeet Khandpur request the honour of your presence at the wedding of their son Sundeep Singh Khandpur to Vivien Kong, daughter of Mr. William Kong and Mrs. Shirley Xue. Saturday, the twentieth of February, two thousand twenty-seven. 4:00 PM Ceremony, 5:30 PM Cocktail Hour, 6:45 PM Reception. Fairmont Pacific Rim, 1038 Canada Place, Vancouver, BC V6C 0B9, Canada.">
-          <img
-            src="./assets/wedding-invitation-4k.png"
-            alt="Wedding Invitation Card"
-            width="2160"
-            height="3024"
-            decoding="async">
+          <span class="card-face-stack">
+            <img
+              src="./assets/wedding-invitation-4k.png"
+              alt="Wedding Invitation Card"
+              width="2160"
+              height="3024"
+              decoding="async">
+            <span
+              class="foil-shimmer"
+              aria-hidden="true"
+              style="-webkit-mask-image: url('./assets/main-names-foil-mask.png'); mask-image: url('./assets/main-names-foil-mask.png');">
+            </span>
+          </span>
         </button>
       </div>
     </section>
@@ -82,7 +90,10 @@
 
   <dialog id="card-lightbox" class="card-lightbox" aria-label="4K Invitation Preview">
     <div class="lightbox-inner">
-      <img id="lightbox-img" src="./assets/wedding-invitation-4k.png" alt="Wedding Invitation Card" class="is-rect">
+      <div id="lightbox-card-wrap" class="lightbox-card-wrap">
+        <img id="lightbox-img" src="./assets/wedding-invitation-4k.png" alt="Wedding Invitation Card" class="is-rect">
+        <span id="lightbox-foil-shimmer" class="foil-shimmer" aria-hidden="true" hidden></span>
+      </div>
       <div class="lightbox-actions">
         <a id="lightbox-save" class="lightbox-btn" href="./assets/wedding-invitation-4k.png" download="Vivien-and-Sundeep-Wedding-Invitation.png">Save</a>
         <button type="button" id="lightbox-close" class="lightbox-btn">Close</button>
