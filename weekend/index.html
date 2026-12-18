@@ -55,22 +55,51 @@
             decoding="async">
         </button>
 
-        <button
-          type="button"
-          class="suite-card-btn card-oval"
-          aria-label="Open Brunch Invitation"
-          data-video-rect="0.6389,0.5,0.2441,0.5695"
-          data-card-src="../assets/brunch-oval-4k.png"
-          data-card-download="Vivien-and-Sundeep-Brunch-Card.png"
-          data-card-shape="oval"
-          data-card-alt="Happily Ever After Brunch to toast Vivien and Sundeep — Sunday, February 21, 2027, 10:00 AM to 1:00 PM at Lavantine Restaurant and Skybar, 833 W Pender St, Vancouver. Attire: Smart Casual. Complimentary round-trip shuttle service provided between Fairmont Pacific Rim and Lavantine.">
-          <img
-            src="../assets/brunch-oval-4k.png"
-            alt="Brunch Invitation Card"
-            width="1800"
-            height="2362"
-            decoding="async">
-        </button>
+        <div class="suite-card-slot card-oval-slot">
+          <button
+            type="button"
+            class="suite-card-btn card-oval is-flippable"
+            aria-label="Open Brunch Invitation"
+            data-video-rect="0.6389,0.5,0.2441,0.5695"
+            data-card-src="../assets/brunch-oval-4k.png"
+            data-card-download="Vivien-and-Sundeep-Brunch-Card.png"
+            data-card-alt="Happily Ever After Brunch to toast Vivien and Sundeep — Sunday, February 21, 2027, 10:00 AM to 1:00 PM at Lavantine Restaurant and Skybar, 833 W Pender St, Vancouver. Attire: Smart Casual. Complimentary round-trip shuttle service provided between Fairmont Pacific Rim and Lavantine."
+            data-back-src="../assets/brunch-piano-oval-4k.png"
+            data-back-download="Vivien-and-Sundeep-Piano-Card.png"
+            data-back-alt="Watercolor grand piano with blush and ivory roses and V &amp; S monogram."
+            data-card-shape="oval">
+            <span class="flip-stage">
+              <span class="flip-inner">
+                <img
+                  class="flip-face flip-front"
+                  src="../assets/brunch-oval-4k.png"
+                  alt="Brunch Invitation Card"
+                  width="1800"
+                  height="2362"
+                  decoding="async">
+                <img
+                  class="flip-face flip-back"
+                  src="../assets/brunch-piano-oval-4k.png"
+                  alt="Watercolor Grand Piano Card"
+                  width="1800"
+                  height="2362"
+                  decoding="async">
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            class="card-flip-btn"
+            aria-label="Flip card"
+            title="Flip card">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M17 2.1l4 4-4 4"/>
+              <path d="M3 12.2v-2a4 4 0 0 1 4-4h13.5"/>
+              <path d="M7 21.9l-4-4 4-4"/>
+              <path d="M21 11.8v2a4 4 0 0 1-4 4H3.5"/>
+            </svg>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -101,6 +130,7 @@
     <div class="lightbox-inner">
       <img id="lightbox-img" src="../assets/wedding-invitation-4k.png" alt="Wedding Invitation Card" class="is-rect">
       <div class="lightbox-actions">
+        <button type="button" id="lightbox-flip" class="lightbox-btn" hidden>Flip</button>
         <a id="lightbox-save" class="lightbox-btn" href="../assets/wedding-invitation-4k.png" download="Vivien-and-Sundeep-Invitation.png">Save</a>
         <button type="button" id="lightbox-close" class="lightbox-btn">Close</button>
       </div>

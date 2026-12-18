@@ -233,8 +233,133 @@ body.showing-cards .suite-card-btn {
   width: min(41vw, calc(85dvh * 5 / 7), 590px);
 }
 
-.cards-row-duo .suite-card-btn.card-oval {
+.cards-row-duo .card-oval-slot,
+.cards-row-duo > .suite-card-btn.card-oval {
   width: min(39vw, calc(80dvh * 4 / 5.25), 555px);
+}
+
+.suite-card-slot {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.suite-card-slot .suite-card-btn {
+  width: 100%;
+}
+
+/* 3D Flippable Card Stage */
+.flip-stage {
+  display: grid;
+  width: 100%;
+  perspective: 1600px;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-inner {
+  display: grid;
+  grid-area: 1 / 1;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.82s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.suite-card-btn.is-flipped .flip-inner {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: auto;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+.suite-card-slot:hover .flip-stage {
+  transform: translateY(-4px) scale(1.016);
+}
+
+/* Whisper-small translucent Flip icon revealed on hover over the flippable card */
+.card-flip-btn {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: 18px;
+  transform: translate(-50%, 5px);
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(154, 120, 58, 0.34);
+  background: rgba(250, 246, 238, 0.38);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(43, 36, 29, 0.72);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(48, 32, 18, 0.08);
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease;
+}
+
+.card-flip-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.showing-cards .suite-card-slot:hover .card-flip-btn,
+body.showing-cards .suite-card-slot:focus-within .card-flip-btn {
+  opacity: 0.90;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.card-flip-btn:hover {
+  background: rgba(250, 246, 238, 0.74);
+  border-color: rgba(145, 108, 44, 0.62);
+  color: var(--ink-espresso);
+}
+
+.card-flip-btn:hover svg {
+  transform: rotate(180deg);
+}
+
+.suite-card-slot.is-morphing-out .card-flip-btn {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+
+/* On touch-only devices without hover, keep flip icon softly accessible once cards appear */
+@media (hover: none) {
+  body.showing-cards .card-flip-btn {
+    opacity: 0.64;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+  }
 }
 
 .suite-card-btn img {
@@ -268,7 +393,7 @@ body.showing-cards .suite-card-btn {
   transition: none !important;
 }
 
-.suite-card-btn:hover img {
+.suite-card-btn:not(.is-flippable):hover img {
   transform: translateY(-4px) scale(1.016);
 }
 
@@ -292,13 +417,15 @@ body.showing-cards .suite-card-btn {
   .cards-row-duo::-webkit-scrollbar {
     display: none;
   }
-  .cards-row-duo .suite-card-btn {
+  .cards-row-duo .suite-card-btn,
+  .cards-row-duo .suite-card-slot {
     scroll-snap-align: center;
   }
   .cards-row-duo .suite-card-btn.card-rect {
     width: min(86vw, calc(84dvh * 5 / 7));
   }
-  .cards-row-duo .suite-card-btn.card-oval {
+  .cards-row-duo .card-oval-slot,
+  .cards-row-duo > .suite-card-btn.card-oval {
     width: min(82vw, calc(81dvh * 4 / 5.25));
   }
 }
@@ -628,6 +755,10 @@ dialog.card-lightbox.is-open .lightbox-actions {
   text-transform: uppercase;
   cursor: pointer;
   transition: background-color 0.22s ease, border-color 0.22s ease;
+}
+
+.lightbox-btn[hidden] {
+  display: none;
 }
 
 .lightbox-btn:hover {

@@ -24,6 +24,7 @@ const INVITATION_CONFIG = {
   const cardButtons    = document.querySelectorAll(".suite-card-btn");
   const lightbox       = document.getElementById("card-lightbox");
   const lightboxImg    = document.getElementById("lightbox-img");
+  const lightboxFlip   = document.getElementById("lightbox-flip");
   const lightboxSave   = document.getElementById("lightbox-save");
   const lightboxClose  = document.getElementById("lightbox-close");
 
@@ -361,11 +362,46 @@ const INVITATION_CONFIG = {
 
   // ---------------------------------------------------------------------------
   // 4. Individual 4K Card Click -> Fluid Bidirectional FLIP Lightbox (<dialog>)
+  //    + Optional 3D Card Flip Icon on Reversible Cards
   // ---------------------------------------------------------------------------
   let activeSourceBtn = null;
   let lightboxRestRect = null;
   let isClosingLightbox = false;
   let lightboxCloseTimer = null;
+
+  function getActiveFaceInfo(btn) {
+    const isFlipped = btn.classList.contains("is-flipped") && Boolean(btn.dataset.backSrc);
+    return {
+      isFlipped,
+      hasBack: Boolean(btn.dataset.backSrc),
+      src: isFlipped ? btn.dataset.backSrc : (btn.dataset.cardSrc || ""),
+      alt: isFlipped ? (btn.dataset.backAlt || "Card Back") : (btn.dataset.cardAlt || "Wedding Invitation Card"),
+      downloadName: isFlipped
+        ? (btn.dataset.backDownload || "Vivien-and-Sundeep-Card-Back.png")
+        : (btn.dataset.cardDownload || "Vivien-and-Sundeep-Invitation.png"),
+      shape: btn.dataset.cardShape || "rect"
+    };
+  }
+
+  function setSlotMorphHidden(btn, hidden) {
+    if (!btn) return;
+    btn.classList.toggle("is-morphing-out", hidden);
+    const slot = btn.closest(".suite-card-slot");
+    if (slot) slot.classList.toggle("is-morphing-out", hidden);
+  }
+
+  // Hover Flip Icon buttons (flips sibling card smoothly in 3D without opening lightbox)
+  document.querySelectorAll(".card-flip-btn").forEach((flipBtn) => {
+    flipBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const slot = flipBtn.closest(".suite-card-slot");
+      const cardBtn = slot ? slot.querySelector(".suite-card-btn.is-flippable") : null;
+      if (!cardBtn) return;
+      const flipped = cardBtn.classList.toggle("is-flipped");
+      flipBtn.setAttribute("aria-pressed", flipped ? "true" : "false");
+      flipBtn.blur();
+    });
+  });
 
   function finishLightboxClose() {
     if (lightboxCloseTimer) {
@@ -373,7 +409,7 @@ const INVITATION_CONFIG = {
       lightboxCloseTimer = null;
     }
     if (activeSourceBtn) {
-      activeSourceBtn.classList.remove("is-morphing-out");
+      setSlotMorphHidden(activeSourceBtn, false);
       activeSourceBtn = null;
     }
     lightboxRestRect = null;
@@ -392,14 +428,15 @@ const INVITATION_CONFIG = {
     if (!lightbox || !lightbox.open || isClosingLightbox) return;
     isClosingLightbox = true;
 
-    const srcImg = activeSourceBtn ? activeSourceBtn.querySelector("img") : null;
-    if (!srcImg || !lightboxImg || prefersReducedMotion) {
+    const srcEl = activeSourceBtn
+      ? (activeSourceBtn.querySelector(".flip-stage") || activeSourceBtn.querySelector("img") || activeSourceBtn)
+      : null;
+    if (!srcEl || !lightboxImg || prefersReducedMotion) {
       finishLightboxClose();
       return;
     }
 
-    // Measure target slot in the static spread vs. un-transformed centered lightbox rect
-    const targetRect = srcImg.getBoundingClientRect();
+    const targetRect = srcEl.getBoundingClientRect();
     const restRect = lightboxRestRect || lightboxImg.getBoundingClientRect();
     if (!targetRect.width || !restRect.width) {
       finishLightboxClose();
@@ -410,7 +447,6 @@ const INVITATION_CONFIG = {
     const dy = (targetRect.top + targetRect.height * 0.5) - (restRect.top + restRect.height * 0.5);
     const scale = targetRect.width / restRect.width;
 
-    // Fade backdrop & Save/Close pills out while gliding the card smoothly back into its slot!
     lightbox.classList.remove("is-open");
     lightboxImg.style.transition = "transform 0.46s cubic-bezier(0.22, 1, 0.36, 1)";
     lightboxImg.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
@@ -424,24 +460,24 @@ const INVITATION_CONFIG = {
       if (!lightbox || !lightboxImg) return;
       if (lightbox.open) finishLightboxClose();
 
-      const srcImg = btn.querySelector("img");
-      const srcRect = srcImg ? srcImg.getBoundingClientRect() : btn.getBoundingClientRect();
+      const srcEl = btn.querySelector(".flip-stage") || btn.querySelector("img") || btn;
+      const srcRect = srcEl.getBoundingClientRect();
+      const face = getActiveFaceInfo(btn);
+      const refImg = btn.querySelector(face.isFlipped ? ".flip-back" : "img");
 
-      const src = btn.dataset.cardSrc || "";
-      const alt = btn.dataset.cardAlt || "Wedding Invitation Card";
-      const downloadName = btn.dataset.cardDownload || "Vivien-and-Sundeep-Invitation.png";
-      const shape = btn.dataset.cardShape || "rect";
-
-      lightboxImg.src = src;
-      lightboxImg.alt = alt;
-      lightboxImg.className = shape === "oval" ? "is-oval" : "is-rect";
-      if (srcImg && srcImg.naturalWidth && srcImg.naturalHeight) {
-        lightboxImg.width = srcImg.naturalWidth;
-        lightboxImg.height = srcImg.naturalHeight;
+      lightboxImg.src = face.src;
+      lightboxImg.alt = face.alt;
+      lightboxImg.className = face.shape === "oval" ? "is-oval" : "is-rect";
+      if (refImg && refImg.naturalWidth && refImg.naturalHeight) {
+        lightboxImg.width = refImg.naturalWidth;
+        lightboxImg.height = refImg.naturalHeight;
       }
       if (lightboxSave) {
-        lightboxSave.href = src;
-        lightboxSave.setAttribute("download", downloadName);
+        lightboxSave.href = face.src;
+        lightboxSave.setAttribute("download", face.downloadName);
+      }
+      if (lightboxFlip) {
+        lightboxFlip.hidden = !face.hasBack;
       }
 
       if (typeof lightboxImg.decode === "function") {
@@ -452,7 +488,6 @@ const INVITATION_CONFIG = {
       activeSourceBtn = btn;
       isClosingLightbox = false;
 
-      // 1. Open dialog cleanly with backdrop transparent & zero transform so we measure true final rect
       lightbox.classList.remove("is-open");
       lightboxImg.style.transition = "none";
       lightboxImg.style.transform = "none";
@@ -461,7 +496,6 @@ const INVITATION_CONFIG = {
         document.activeElement.blur();
       }
 
-      // 2. INVERT: Lock lightbox card pixel-for-pixel onto the clicked static card!
       const dstRect = lightboxImg.getBoundingClientRect();
       lightboxRestRect = dstRect;
       const canAnimate = Boolean(!prefersReducedMotion && srcRect.width > 0 && dstRect.width > 0);
@@ -470,13 +504,11 @@ const INVITATION_CONFIG = {
         const dy = (srcRect.top + srcRect.height * 0.5) - (dstRect.top + dstRect.height * 0.5);
         const scale = srcRect.width / dstRect.width;
         lightboxImg.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
-        btn.classList.add("is-morphing-out");
+        setSlotMorphHidden(btn, true);
       }
 
-      // Flush layout before triggering GPU transition
       void lightboxImg.offsetWidth;
 
-      // 3. PLAY: Smoothly lift & expand card straight into centered individual view while backdrop blooms!
       requestAnimationFrame(() => {
         lightbox.classList.add("is-open");
         if (canAnimate) {
@@ -486,6 +518,53 @@ const INVITATION_CONFIG = {
       });
     });
   });
+
+  if (lightboxFlip && lightboxImg) {
+    let flippingLightbox = false;
+    lightboxFlip.addEventListener("click", () => {
+      if (!activeSourceBtn || flippingLightbox) return;
+      flippingLightbox = true;
+      activeSourceBtn.classList.toggle("is-flipped");
+      const face = getActiveFaceInfo(activeSourceBtn);
+      const slot = activeSourceBtn.closest(".suite-card-slot");
+      const slotFlipBtn = slot ? slot.querySelector(".card-flip-btn") : null;
+      if (slotFlipBtn) slotFlipBtn.setAttribute("aria-pressed", face.isFlipped ? "true" : "false");
+
+      if (prefersReducedMotion) {
+        lightboxImg.src = face.src;
+        lightboxImg.alt = face.alt;
+        if (lightboxSave) {
+          lightboxSave.href = face.src;
+          lightboxSave.setAttribute("download", face.downloadName);
+        }
+        flippingLightbox = false;
+        return;
+      }
+
+      // Smooth 3D mid-turn swap right inside the zoomed lightbox!
+      lightboxImg.style.transition = "transform 0.28s cubic-bezier(0.4, 0, 0.8, 0.6)";
+      lightboxImg.style.transform = "perspective(1600px) rotateY(90deg) scale(0.96)";
+      setTimeout(async () => {
+        lightboxImg.src = face.src;
+        lightboxImg.alt = face.alt;
+        if (lightboxSave) {
+          lightboxSave.href = face.src;
+          lightboxSave.setAttribute("download", face.downloadName);
+        }
+        if (typeof lightboxImg.decode === "function") {
+          try { await lightboxImg.decode(); } catch (_) {}
+        }
+        lightboxImg.style.transition = "none";
+        lightboxImg.style.transform = "perspective(1600px) rotateY(-90deg) scale(0.96)";
+        void lightboxImg.offsetWidth;
+        requestAnimationFrame(() => {
+          lightboxImg.style.transition = "transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)";
+          lightboxImg.style.transform = "perspective(1600px) rotateY(0deg) scale(1)";
+          setTimeout(() => { flippingLightbox = false; }, 390);
+        });
+      }, 280);
+    });
+  }
 
   if (lightboxClose && lightbox) {
     lightboxClose.addEventListener("click", closeLightboxAnimated);
@@ -502,7 +581,7 @@ const INVITATION_CONFIG = {
     });
     lightbox.addEventListener("close", () => {
       if (activeSourceBtn) {
-        activeSourceBtn.classList.remove("is-morphing-out");
+        setSlotMorphHidden(activeSourceBtn, false);
         activeSourceBtn = null;
       }
       if (document.activeElement && typeof document.activeElement.blur === "function") {
