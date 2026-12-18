@@ -171,7 +171,7 @@ body.showing-cards .cards-gallery {
   padding: 0;
   border: 0;
   background: transparent;
-  cursor: zoom-in;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
