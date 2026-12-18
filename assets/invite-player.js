@@ -32,7 +32,7 @@ const INVITATION_CONFIG = {
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cardsAtSec = parseFloat(document.body.dataset.cardsAt || "0") || 0;
   let cardsShown = false;
-  let pauseAfterCrossfadeTimer = null;
+  let morphCleanupTimer = null;
 
   // ---------------------------------------------------------------------------
   // 1. Hover / Pointer Reveal (Hide buttons cleanly during video playback!)
@@ -131,32 +131,129 @@ const INVITATION_CONFIG = {
     if (overlayBtn) overlayBtn.hidden = true;
   }
 
+  function getRenderedVideoBox(videoEl) {
+    if (!videoEl) return null;
+    const r = videoEl.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    const natW = videoEl.videoWidth || 3840;
+    const natH = videoEl.videoHeight || 2160;
+    const natAR = natW / natH;
+    const boxAR = r.width / r.height;
+    const fit = getComputedStyle(videoEl).objectFit;
+    let drawW, drawH;
+    if (fit === "cover") {
+      if (boxAR > natAR) {
+        drawW = r.width;
+        drawH = r.width / natAR;
+      } else {
+        drawH = r.height;
+        drawW = r.height * natAR;
+      }
+    } else {
+      if (boxAR > natAR) {
+        drawH = r.height;
+        drawW = r.height * natAR;
+      } else {
+        drawW = r.width;
+        drawH = r.width / natAR;
+      }
+    }
+    return {
+      left: r.left + (r.width - drawW) * 0.5,
+      top: r.top + (r.height - drawH) * 0.5,
+      width: drawW,
+      height: drawH
+    };
+  }
+
   function transitionToCards() {
     if (cardsShown) return;
     cardsShown = true;
     hideOverlay();
-    document.body.classList.remove("is-paused");
+    document.body.classList.remove("is-paused", "controls-visible");
     if (progressFill) progressFill.style.width = "100%";
-    document.body.classList.add("showing-cards");
-    if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "false");
+
+    // Freeze the video cleanly at the exact open-folio frame so the cards lift straight off it!
+    if (video && !video.paused) video.pause();
+    const videoBox = getRenderedVideoBox(video);
+
     if (replayBtn) replayBtn.hidden = false;
-    // Let the video keep smoothly dissolving beneath the rising 4K cards, then pause quietly
-    if (pauseAfterCrossfadeTimer) clearTimeout(pauseAfterCrossfadeTimer);
-    pauseAfterCrossfadeTimer = setTimeout(() => {
-      if (cardsShown && video && !video.paused) {
-        video.pause();
+    if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "false");
+
+    // 1. Reveal static layout instantaneously (no transition) to measure exact final card rects
+    if (cardsGallery) cardsGallery.style.transition = "none";
+    cardButtons.forEach((btn) => {
+      btn.style.transition = "none";
+      btn.style.transform = "none";
+    });
+    document.body.classList.add("showing-cards");
+    // Reset mobile scroll position to card 1 before measuring
+    const cardsRow = document.querySelector(".cards-row");
+    if (cardsRow) cardsRow.scrollLeft = 0;
+
+    // 2. INVERT: Lock each static 4K card pixel-for-pixel onto its exact twin inside the video frame!
+    const canFlip = Boolean(videoBox && !prefersReducedMotion);
+    if (canFlip) {
+      cardButtons.forEach((btn) => {
+        const spec = (btn.dataset.videoRect || "").split(",").map(Number);
+        if (spec.length !== 4 || spec.some((n) => Number.isNaN(n))) return;
+        const [cxN, cyN, wN] = spec;
+        const dst = btn.getBoundingClientRect();
+        if (!dst.width || !dst.height) return;
+
+        const srcW = videoBox.width * wN;
+        const srcCX = videoBox.left + videoBox.width * cxN;
+        const srcCY = videoBox.top + videoBox.height * cyN;
+        const dstCX = dst.left + dst.width * 0.5;
+        const dstCY = dst.top + dst.height * 0.5;
+
+        const dx = srcCX - dstCX;
+        const dy = srcCY - dstCY;
+        const scale = srcW / dst.width;
+        btn.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
+      });
+    }
+
+    // Force synchronous layout flush so browser commits the exact starting inverted coordinates
+    if (cardsGallery) void cardsGallery.offsetWidth;
+
+    // 3. PLAY: Smoothly glide & expand each individual 4K card out of the open velvet folio
+    //    while the open velvet envelope dissolves softly into the matching floral linen!
+    requestAnimationFrame(() => {
+      if (cardsGallery) cardsGallery.style.transition = "";
+      document.body.classList.add("morph-dissolve");
+
+      if (canFlip) {
+        cardButtons.forEach((btn, idx) => {
+          const delay = idx === 0 ? "0s" : "0.06s";
+          btn.style.transition = `transform 1.38s cubic-bezier(0.16, 1, 0.3, 1) ${delay}`;
+          btn.style.transform = "translate3d(0, 0, 0) scale(1)";
+        });
       }
-    }, 1300);
+
+      if (morphCleanupTimer) clearTimeout(morphCleanupTimer);
+      morphCleanupTimer = setTimeout(() => {
+        cardButtons.forEach((btn) => {
+          btn.style.transition = "";
+          btn.style.transform = "";
+        });
+      }, 1580);
+    });
   }
 
   function replayVideo() {
     if (!video) return;
-    if (pauseAfterCrossfadeTimer) {
-      clearTimeout(pauseAfterCrossfadeTimer);
-      pauseAfterCrossfadeTimer = null;
+    if (morphCleanupTimer) {
+      clearTimeout(morphCleanupTimer);
+      morphCleanupTimer = null;
     }
     cardsShown = false;
-    document.body.classList.remove("showing-cards", "is-paused", "controls-visible");
+    cardButtons.forEach((btn) => {
+      btn.style.transition = "";
+      btn.style.transform = "";
+    });
+    if (cardsGallery) cardsGallery.style.transition = "";
+    document.body.classList.remove("showing-cards", "morph-dissolve", "is-paused", "controls-visible");
     if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "true");
     if (replayBtn) replayBtn.hidden = true;
     if (progressFill) progressFill.style.width = "0%";

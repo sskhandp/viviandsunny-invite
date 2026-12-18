@@ -134,13 +134,13 @@ body {
   }
 }
 
-/* Keep open velvet folio & card visible underneath while 4K cards rise cleanly on top -> card NEVER disappears! */
-body.showing-cards .cinema-stage {
+/* Dissolve open velvet folio gently beneath the morphing cards! */
+body.morph-dissolve .cinema-stage {
   opacity: 0;
-  transform: scale(0.992);
+  transform: scale(0.986);
   transition:
-    opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.24s,
-    transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) 0.24s;
+    opacity 1.15s ease-out 0.12s,
+    transform 1.15s ease-out 0.12s;
   pointer-events: none;
 }
 
@@ -168,7 +168,7 @@ body.showing-cards .video-progress-track {
 }
 
 /* ============================================================================
-   2. LARGE 4K SIDE-BY-SIDE CARDS SHOWCASE (Revealed Smoothly When Video Ends!)
+   2. LARGE 4K CARDS SHOWCASE (Fluid FLIP Hero Morph Directly Out of the Video!)
    ============================================================================ */
 .cards-gallery {
   position: fixed;
@@ -180,20 +180,16 @@ body.showing-cards .video-progress-track {
   justify-content: center;
   padding:
     max(10px, env(safe-area-inset-top))
-    clamp(10px, 2vw, 32px)
+    clamp(14px, 3vw, 44px)
     calc(max(12px, env(safe-area-inset-bottom)) + 48px);
   opacity: 0;
-  transform: scale(0.968);
   pointer-events: none;
-  transition:
-    opacity 0.92s cubic-bezier(0.22, 1, 0.36, 1) 0s,
-    transform 0.92s cubic-bezier(0.22, 1, 0.36, 1) 0s;
-  will-change: opacity, transform;
+  transition: opacity 0.28s ease-out;
+  will-change: opacity;
 }
 
 body.showing-cards .cards-gallery {
   opacity: 1;
-  transform: scale(1);
   pointer-events: auto;
 }
 
@@ -203,9 +199,9 @@ body.showing-cards .cards-gallery {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: clamp(12px, 1.8vw, 30px);
+  gap: clamp(18px, 3.2vw, 52px);
   width: 100%;
-  max-width: 98vw;
+  max-width: 96vw;
 }
 
 .suite-card-btn {
@@ -219,34 +215,26 @@ body.showing-cards .cards-gallery {
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transform: scale(0.972);
-  transition:
-    opacity 0.90s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.90s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: center center;
   will-change: transform, opacity;
 }
 
 body.showing-cards .suite-card-btn {
   opacity: 1;
-  transform: scale(1);
 }
-
-body.showing-cards .suite-card-btn:nth-child(1) { transition-delay: 0s; }
-body.showing-cards .suite-card-btn:nth-child(2) { transition-delay: 0.10s; }
-body.showing-cards .suite-card-btn:nth-child(3) { transition-delay: 0.20s; }
 
 /* Single 4K card (Wedding-Only /): fills nearly full viewport height & width! */
 .cards-row-single .suite-card-btn {
-  width: min(94vw, calc(90dvh * 5 / 7), 860px);
+  width: min(94vw, calc(89dvh * 5 / 7), 820px);
 }
 
-/* 3-up 4K side-by-side spread (Wedding & Brunch /weekend/) on Desktop & Tablet: HUGE & crisp! */
-.cards-row-trio .suite-card-btn.card-rect {
-  width: min(33.2vw, calc(88dvh * 5 / 7), 620px);
+/* 2-up 4K side-by-side spread (Wedding & Brunch /weekend/): Main Card + Oval Brunch Card, framed by roses! */
+.cards-row-duo .suite-card-btn.card-rect {
+  width: min(41vw, calc(85dvh * 5 / 7), 590px);
 }
 
-.cards-row-trio .suite-card-btn.card-oval {
-  width: min(30.4vw, calc(84dvh * 4 / 5.25), 570px);
+.cards-row-duo .suite-card-btn.card-oval {
+  width: min(39vw, calc(80dvh * 4 / 5.25), 555px);
 }
 
 .suite-card-btn img {
@@ -278,13 +266,13 @@ body.showing-cards .suite-card-btn:nth-child(3) { transition-delay: 0.20s; }
   transform: translateY(-4px) scale(1.016);
 }
 
-/* On narrow phones (<680px), keep 3 cards side-by-side at LARGE 82vw swipeable size
-   so the next card peeks right beside it instead of shrinking to tiny thumbnails! */
+/* On narrow phones (<680px), keep both cards side-by-side at LARGE 86vw swipeable size
+   so the oval card peeks right beside the main card! */
 @media (max-width: 680px) {
   .cards-gallery {
     padding-inline: 0;
   }
-  .cards-row-trio {
+  .cards-row-duo {
     justify-content: flex-start;
     max-width: 100vw;
     overflow-x: auto;
@@ -295,16 +283,16 @@ body.showing-cards .suite-card-btn:nth-child(3) { transition-delay: 0.20s; }
     padding-block: 78px;
     gap: 4vw;
   }
-  .cards-row-trio::-webkit-scrollbar {
+  .cards-row-duo::-webkit-scrollbar {
     display: none;
   }
-  .cards-row-trio .suite-card-btn {
+  .cards-row-duo .suite-card-btn {
     scroll-snap-align: center;
   }
-  .cards-row-trio .suite-card-btn.card-rect {
+  .cards-row-duo .suite-card-btn.card-rect {
     width: min(86vw, calc(84dvh * 5 / 7));
   }
-  .cards-row-trio .suite-card-btn.card-oval {
+  .cards-row-duo .suite-card-btn.card-oval {
     width: min(82vw, calc(81dvh * 4 / 5.25));
   }
 }
@@ -337,6 +325,7 @@ body.showing-cards .floating-dock {
   inset-block-start: auto;
   inset-block-end: max(12px, env(safe-area-inset-bottom));
   transform: translate(-50%, 0);
+  transition: opacity 0.65s ease 0.55s, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.55s;
 }
 
 /* Reveal gently on hover/active pointer while video is playing, or always when paused/showing cards! */
