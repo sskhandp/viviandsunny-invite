@@ -360,39 +360,151 @@ const INVITATION_CONFIG = {
   }
 
   // ---------------------------------------------------------------------------
-  // 4. Individual 4K Card Click -> Full-Size 4K Lightbox (<dialog>)
+  // 4. Individual 4K Card Click -> Fluid Bidirectional FLIP Lightbox (<dialog>)
   // ---------------------------------------------------------------------------
+  let activeSourceBtn = null;
+  let lightboxRestRect = null;
+  let isClosingLightbox = false;
+  let lightboxCloseTimer = null;
+
+  function finishLightboxClose() {
+    if (lightboxCloseTimer) {
+      clearTimeout(lightboxCloseTimer);
+      lightboxCloseTimer = null;
+    }
+    if (activeSourceBtn) {
+      activeSourceBtn.classList.remove("is-morphing-out");
+      activeSourceBtn = null;
+    }
+    lightboxRestRect = null;
+    if (lightboxImg) {
+      lightboxImg.style.transition = "";
+      lightboxImg.style.transform = "";
+    }
+    if (lightbox) {
+      lightbox.classList.remove("is-open");
+      if (lightbox.open) lightbox.close();
+    }
+    isClosingLightbox = false;
+  }
+
+  function closeLightboxAnimated() {
+    if (!lightbox || !lightbox.open || isClosingLightbox) return;
+    isClosingLightbox = true;
+
+    const srcImg = activeSourceBtn ? activeSourceBtn.querySelector("img") : null;
+    if (!srcImg || !lightboxImg || prefersReducedMotion) {
+      finishLightboxClose();
+      return;
+    }
+
+    // Measure target slot in the static spread vs. un-transformed centered lightbox rect
+    const targetRect = srcImg.getBoundingClientRect();
+    const restRect = lightboxRestRect || lightboxImg.getBoundingClientRect();
+    if (!targetRect.width || !restRect.width) {
+      finishLightboxClose();
+      return;
+    }
+
+    const dx = (targetRect.left + targetRect.width * 0.5) - (restRect.left + restRect.width * 0.5);
+    const dy = (targetRect.top + targetRect.height * 0.5) - (restRect.top + restRect.height * 0.5);
+    const scale = targetRect.width / restRect.width;
+
+    // Fade backdrop & Save/Close pills out while gliding the card smoothly back into its slot!
+    lightbox.classList.remove("is-open");
+    lightboxImg.style.transition = "transform 0.46s cubic-bezier(0.22, 1, 0.36, 1)";
+    lightboxImg.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
+
+    if (lightboxCloseTimer) clearTimeout(lightboxCloseTimer);
+    lightboxCloseTimer = setTimeout(finishLightboxClose, 470);
+  }
+
   cardButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", async () => {
       if (!lightbox || !lightboxImg) return;
+      if (lightbox.open) finishLightboxClose();
+
+      const srcImg = btn.querySelector("img");
+      const srcRect = srcImg ? srcImg.getBoundingClientRect() : btn.getBoundingClientRect();
+
       const src = btn.dataset.cardSrc || "";
       const alt = btn.dataset.cardAlt || "Wedding Invitation Card";
-      const downloadName = btn.dataset.cardDownload || "Vivien-and-Sundeep-4K.png";
+      const downloadName = btn.dataset.cardDownload || "Vivien-and-Sundeep-Invitation.png";
       const shape = btn.dataset.cardShape || "rect";
 
       lightboxImg.src = src;
       lightboxImg.alt = alt;
       lightboxImg.className = shape === "oval" ? "is-oval" : "is-rect";
+      if (srcImg && srcImg.naturalWidth && srcImg.naturalHeight) {
+        lightboxImg.width = srcImg.naturalWidth;
+        lightboxImg.height = srcImg.naturalHeight;
+      }
       if (lightboxSave) {
         lightboxSave.href = src;
         lightboxSave.setAttribute("download", downloadName);
       }
+
+      if (typeof lightboxImg.decode === "function") {
+        try { await lightboxImg.decode(); } catch (_) {}
+      }
+
       btn.blur();
+      activeSourceBtn = btn;
+      isClosingLightbox = false;
+
+      // 1. Open dialog cleanly with backdrop transparent & zero transform so we measure true final rect
+      lightbox.classList.remove("is-open");
+      lightboxImg.style.transition = "none";
+      lightboxImg.style.transform = "none";
       lightbox.showModal();
       if (document.activeElement && typeof document.activeElement.blur === "function") {
         document.activeElement.blur();
       }
+
+      // 2. INVERT: Lock lightbox card pixel-for-pixel onto the clicked static card!
+      const dstRect = lightboxImg.getBoundingClientRect();
+      lightboxRestRect = dstRect;
+      const canAnimate = Boolean(!prefersReducedMotion && srcRect.width > 0 && dstRect.width > 0);
+      if (canAnimate) {
+        const dx = (srcRect.left + srcRect.width * 0.5) - (dstRect.left + dstRect.width * 0.5);
+        const dy = (srcRect.top + srcRect.height * 0.5) - (dstRect.top + dstRect.height * 0.5);
+        const scale = srcRect.width / dstRect.width;
+        lightboxImg.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(5)})`;
+        btn.classList.add("is-morphing-out");
+      }
+
+      // Flush layout before triggering GPU transition
+      void lightboxImg.offsetWidth;
+
+      // 3. PLAY: Smoothly lift & expand card straight into centered individual view while backdrop blooms!
+      requestAnimationFrame(() => {
+        lightbox.classList.add("is-open");
+        if (canAnimate) {
+          lightboxImg.style.transition = "transform 0.58s cubic-bezier(0.22, 1, 0.36, 1)";
+          lightboxImg.style.transform = "translate3d(0, 0, 0) scale(1)";
+        }
+      });
     });
   });
 
   if (lightboxClose && lightbox) {
-    lightboxClose.addEventListener("click", () => lightbox.close());
+    lightboxClose.addEventListener("click", closeLightboxAnimated);
   }
   if (lightbox) {
     lightbox.addEventListener("click", (e) => {
-      if (e.target === lightbox) lightbox.close();
+      if (e.target === lightbox || e.target.classList.contains("lightbox-inner")) {
+        closeLightboxAnimated();
+      }
+    });
+    lightbox.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      closeLightboxAnimated();
     });
     lightbox.addEventListener("close", () => {
+      if (activeSourceBtn) {
+        activeSourceBtn.classList.remove("is-morphing-out");
+        activeSourceBtn = null;
+      }
       if (document.activeElement && typeof document.activeElement.blur === "function") {
         document.activeElement.blur();
       }

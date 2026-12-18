@@ -262,6 +262,12 @@ body.showing-cards .suite-card-btn {
   outline: none;
 }
 
+.suite-card-btn.is-morphing-out {
+  opacity: 0 !important;
+  pointer-events: none;
+  transition: none !important;
+}
+
 .suite-card-btn:hover img {
   transform: translateY(-4px) scale(1.016);
 }
@@ -538,6 +544,16 @@ dialog.card-lightbox:focus-visible {
 }
 
 dialog.card-lightbox::backdrop {
+  background: rgba(26, 20, 15, 0);
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  transition:
+    background-color 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    backdrop-filter 0.48s cubic-bezier(0.22, 1, 0.36, 1),
+    -webkit-backdrop-filter 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+dialog.card-lightbox.is-open::backdrop {
   background: rgba(26, 20, 15, 0.80);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -562,6 +578,8 @@ dialog.card-lightbox::backdrop {
   display: block;
   border: 0;
   outline: none;
+  transform-origin: center center;
+  will-change: transform;
 }
 
 .lightbox-inner img.is-rect {
@@ -576,6 +594,19 @@ dialog.card-lightbox::backdrop {
 .lightbox-actions {
   display: flex;
   gap: 10px;
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.36s ease 0s,
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1) 0s;
+}
+
+dialog.card-lightbox.is-open .lightbox-actions {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 0.44s ease 0.22s,
+    transform 0.44s cubic-bezier(0.22, 1, 0.36, 1) 0.22s;
 }
 
 .lightbox-btn {
