@@ -103,6 +103,39 @@ const INVITATION_CONFIG = {
   });
 
   // ---------------------------------------------------------------------------
+  // 1b. Strict Horizontal-Only Touch Lock on Static Cards (Blocks iOS Safari
+  //     vertical scroll / rubber-band bounce while keeping sideways swipe native)
+  // ---------------------------------------------------------------------------
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchAxis = null;
+  let touchInHorizontalRow = false;
+
+  document.addEventListener("touchstart", (e) => {
+    if (e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchAxis = null;
+    touchInHorizontalRow = Boolean(e.target && e.target.closest && e.target.closest(".cards-row-duo"));
+  }, { passive: true });
+
+  document.addEventListener("touchmove", (e) => {
+    if (e.touches.length !== 1) return;
+    if (lightbox && lightbox.open) return;
+    const dx = Math.abs(e.touches[0].clientX - touchStartX);
+    const dy = Math.abs(e.touches[0].clientY - touchStartY);
+    if (!touchAxis && (dx > 4 || dy > 4)) {
+      touchAxis = (touchInHorizontalRow && dx >= dy) ? "x" : "y";
+    }
+    if (touchAxis === "y" || (!touchInHorizontalRow && dy > 2)) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  document.addEventListener("touchend", () => { touchAxis = null; }, { passive: true });
+  document.addEventListener("touchcancel", () => { touchAxis = null; }, { passive: true });
+
+  // ---------------------------------------------------------------------------
   // 2. Optional Background Music (Unlocked smoothly on first guest tap)
   // ---------------------------------------------------------------------------
   let audioFadeRaf = null;
