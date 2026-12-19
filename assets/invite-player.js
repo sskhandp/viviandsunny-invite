@@ -22,7 +22,6 @@ const INVITATION_CONFIG = {
   const overlayLabel   = document.getElementById("stage-overlay-label");
   const replayBtn      = document.getElementById("replay-btn");
   const soundPill      = document.getElementById("sound-pill");
-  const soundLabel     = document.getElementById("sound-pill-label");
   const bgAudio        = document.getElementById("bg-audio");
   const rsvpLink       = document.getElementById("rsvp-link");
   const cardsGallery   = document.getElementById("cards-gallery");
@@ -370,10 +369,27 @@ const INVITATION_CONFIG = {
   }
 
   function setSoundUI(playing) {
-    if (!soundPill || !soundLabel) return;
+    if (!soundPill) return;
     soundPill.classList.toggle("is-unmuted", playing);
-    soundLabel.textContent = playing ? "Sound On" : "Tap for Sound";
-    soundPill.setAttribute("aria-label", playing ? "Mute music" : "Play music");
+    soundPill.setAttribute("aria-pressed", playing ? "true" : "false");
+    soundPill.setAttribute("aria-label", playing ? "Mute music" : "Unmute music");
+    soundPill.setAttribute("title", playing ? "Mute music" : "Unmute music");
+  }
+
+  function removeFirstGestureUnlock() {
+    document.removeEventListener("pointerdown", unlockOnFirstGesture, true);
+    document.removeEventListener("keydown", unlockOnFirstGesture, true);
+  }
+
+  function unlockOnFirstGesture(e) {
+    if (!hasAudio || !bgAudio || userMutedExplicitly || cardsShown) {
+      removeFirstGestureUnlock();
+      return;
+    }
+    // Let the speaker button's own click handler handle direct toggles
+    if (soundPill && e.target && soundPill.contains(e.target)) return;
+    removeFirstGestureUnlock();
+    if (bgAudio.paused) enableSound(true);
   }
 
   function enableSound(fromUserGesture) {
@@ -398,9 +414,15 @@ const INVITATION_CONFIG = {
     if (playPromise && typeof playPromise.then === "function") {
       playPromise.then(() => {
         audioUnlocked = true;
+        removeFirstGestureUnlock();
         setSoundUI(true);
         fadeAudio(INVITATION_CONFIG.audioVolume, INVITATION_CONFIG.audioFadeMs);
-      }).catch(() => setSoundUI(false));
+      }).catch(() => {
+        // Browser blocked unmuted autoplay until first interaction — stay ready to unlock immediately on first touch
+        setSoundUI(false);
+        document.addEventListener("pointerdown", unlockOnFirstGesture, true);
+        document.addEventListener("keydown", unlockOnFirstGesture, true);
+      });
     }
   }
 
@@ -411,9 +433,11 @@ const INVITATION_CONFIG = {
     bgAudio.addEventListener("ended", () => {
       setSoundUI(false);
     });
-    // Try gentle autoplay immediately if browser permits audio; fallback gracefully to Tap for Sound pill
+    // Sound ON by default: attempt immediate playback; if browser requires a gesture, first tap unlocks smoothly
     if (!prefersReducedMotion) {
       enableSound(false);
+    } else {
+      setSoundUI(false);
     }
   }
 
@@ -425,8 +449,10 @@ const INVITATION_CONFIG = {
         enableSound(true);
       } else {
         userMutedExplicitly = true;
+        removeFirstGestureUnlock();
         fadeAudio(0, 380, () => { bgAudio.pause(); setSoundUI(false); });
       }
+      soundPill.blur();
     });
   }
 

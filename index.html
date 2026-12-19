@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./assets/invite-player.css?v=20261218e">
+  <link rel="stylesheet" href="./assets/invite-player.css?v=20261218f">
 </head>
 <body data-asset-prefix="./assets/" data-cards-at="13.40">
   <main class="page-shell">
@@ -86,9 +86,17 @@
       </div>
     </section>
 
-    <button type="button" id="sound-pill" class="sound-pill" hidden aria-label="Play music">
-      <span class="sound-bars" aria-hidden="true"><span></span><span></span><span></span></span>
-      <span id="sound-pill-label">Tap for Sound</span>
+    <button type="button" id="sound-pill" class="sound-pill is-unmuted" hidden aria-label="Mute music" aria-pressed="true" title="Mute music">
+      <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </svg>
+      <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+        <line x1="22" y1="9" x2="16" y2="15"/>
+        <line x1="16" y1="9" x2="22" y2="15"/>
+      </svg>
     </button>
 
     <nav class="floating-dock" aria-label="Wedding actions">
@@ -135,6 +143,6 @@
   </dialog>
 
   <audio id="bg-audio" preload="auto"></audio>
-  <script src="./assets/invite-player.js?v=20261218e"></script>
+  <script src="./assets/invite-player.js?v=20261218f"></script>
 </body>
 </html>

@@ -851,92 +851,80 @@ body:not(.controls-visible):not(.showing-cards):not(.is-paused) .floating-dock:n
   }
 }
 
-/* Floating Sound Toggle Pill (top-right, whisper-translucent) */
+/* Minimal Transparent Circular Speaker Icon (top-right on desktop & mobile) */
 .sound-pill {
   position: fixed;
-  inset-block-start: max(12px, env(safe-area-inset-top));
-  inset-inline-end: max(12px, env(safe-area-inset-right));
+  inset-block-start: max(14px, env(safe-area-inset-top));
+  inset-inline-end: max(14px, env(safe-area-inset-right));
   z-index: 16;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(154, 120, 58, 0.28);
+  background: rgba(250, 246, 238, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(43, 36, 29, 0.78);
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-block-size: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(154, 120, 58, 0.30);
-  background: rgba(250, 246, 238, 0.32);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: rgba(43, 36, 29, 0.80);
-  font-family: var(--font-sans);
-  font-size: 0.64rem;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: 0 4px 14px rgba(48, 32, 18, 0.08);
-  opacity: 0.90;
-  transition: opacity 0.4s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  box-shadow: 0 4px 14px rgba(48, 32, 18, 0.06);
+  opacity: 0.74;
+  transition: opacity 0.3s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, transform 0.22s ease;
 }
 
-/* Once playing, softly tuck away during video unless hovered/showing cards */
-body:not(.controls-visible):not(.showing-cards) .sound-pill.is-unmuted:not(:hover):not(:focus-visible) {
-  opacity: 0.32;
-}
-
-body.controls-visible .sound-pill,
-body.showing-cards .sound-pill,
 .sound-pill:hover,
 .sound-pill:focus-visible {
   opacity: 1;
-}
-
-@media (max-aspect-ratio: 1/1) {
-  .sound-pill {
-    background: rgba(250, 246, 238, 0.64);
-    border-color: rgba(145, 108, 44, 0.44);
-    color: rgba(38, 30, 22, 0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 6px 18px rgba(48, 32, 18, 0.14);
-  }
-}
-
-.sound-pill:hover {
   background: rgba(250, 246, 238, 0.56);
-  border-color: rgba(154, 120, 58, 0.56);
+  border-color: rgba(154, 120, 58, 0.54);
   color: var(--ink-espresso);
+  transform: scale(1.04);
 }
 
 .sound-pill[hidden] {
   display: none;
 }
 
-.sound-bars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 11px;
+.sound-pill svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
 }
 
-.sound-bars span {
+.sound-pill .icon-sound-on {
+  display: none;
+}
+
+.sound-pill .icon-sound-off {
   display: block;
-  width: 2px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--gold-mid);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .sound-pill.is-unmuted .sound-bars span:nth-child(1) { animation: eqBar 0.9s ease-in-out infinite; }
-  .sound-pill.is-unmuted .sound-bars span:nth-child(2) { animation: eqBar 0.72s ease-in-out 0.18s infinite; }
-  .sound-pill.is-unmuted .sound-bars span:nth-child(3) { animation: eqBar 1.04s ease-in-out 0.34s infinite; }
+.sound-pill.is-unmuted .icon-sound-on {
+  display: block;
 }
 
-@keyframes eqBar {
-  0%, 100% { height: 4px; }
-  50% { height: 11px; }
+.sound-pill.is-unmuted .icon-sound-off {
+  display: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .sound-pill {
+    opacity: 0.86;
+    background: rgba(250, 246, 238, 0.52);
+    border-color: rgba(145, 108, 44, 0.40);
+    color: rgba(38, 30, 22, 0.88);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 6px 16px rgba(48, 32, 18, 0.12);
+  }
 }
 
 /* Mid-playback translucent Resume pill (only visible if user pauses mid-video) */
