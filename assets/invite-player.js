@@ -3,9 +3,10 @@
 // To enable background music, paste your audio file path or direct URL below.
 // =============================================================================
 const INVITATION_CONFIG = {
-  audioUrl: "./assets/wedding-music.m4a?v=20261218d",
+  audioUrl: "./assets/wedding-music.m4a?v=20261218e",
   audioVolume: 0.48,      // Warm listening volume (0.0 - 1.0)
-  audioFadeMs: 1200,      // Smooth fade-in duration when sound starts
+  audioFadeMs: 1100,      // Smooth fade-in duration when sound starts
+  audioFadeOutMs: 3200,   // Slow cinematic fade-out once video finishes
   rsvpUrl: "https://withjoy.com/sundeepkhandpur-and-vivienkong"
 };
 
@@ -286,47 +287,86 @@ const INVITATION_CONFIG = {
   document.addEventListener("touchcancel", () => { touchAxis = null; }, { passive: true });
 
   // ---------------------------------------------------------------------------
-  // 2. Background Music (Autoplays if allowed, otherwise unlocks on first tap)
+  // 2. Background Music (Smooth fade-in, slow 3.2s fade-out to stop when video
+  //    ends — uses Web Audio GainNode on user tap so fades work on iOS Safari!)
   // ---------------------------------------------------------------------------
   let audioFadeRaf = null;
+  let audioStopTimer = null;
   let audioUnlocked = false;
   let userMutedExplicitly = false;
   let pausedByVisibility = false;
+  let audioCtx = null;
+  let gainNode = null;
+  let sourceNode = null;
   const assetPrefix = document.body.dataset.assetPrefix || "./assets/";
   const resolvedAudioUrl = INVITATION_CONFIG.audioUrl.trim().startsWith("./assets/")
     ? assetPrefix + INVITATION_CONFIG.audioUrl.trim().slice("./assets/".length)
     : INVITATION_CONFIG.audioUrl.trim();
   const hasAudio = Boolean(resolvedAudioUrl);
 
-  if (hasAudio && bgAudio && soundPill) {
-    bgAudio.src = resolvedAudioUrl;
-    bgAudio.volume = 0;
-    soundPill.hidden = false;
-    // Try gentle autoplay immediately if browser permits audio; fallback gracefully to Tap for Sound pill
-    if (!prefersReducedMotion) {
-      const autoP = bgAudio.play();
-      if (autoP && typeof autoP.then === "function") {
-        autoP.then(() => {
-          audioUnlocked = true;
-          setSoundUI(true);
-          fadeAudio(INVITATION_CONFIG.audioVolume, INVITATION_CONFIG.audioFadeMs);
-        }).catch(() => setSoundUI(false));
-      }
+  function ensureAudioGraph() {
+    if (!bgAudio || sourceNode) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    try {
+      audioCtx = new Ctx();
+      sourceNode = audioCtx.createMediaElementSource(bgAudio);
+      gainNode = audioCtx.createGain();
+      gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      sourceNode.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      bgAudio.volume = 1;
+    } catch (_) {
+      audioCtx = null;
+      gainNode = null;
+      sourceNode = null;
     }
+  }
+
+  function clearAudioTimers() {
+    if (audioFadeRaf) { cancelAnimationFrame(audioFadeRaf); audioFadeRaf = null; }
+    if (audioStopTimer) { clearTimeout(audioStopTimer); audioStopTimer = null; }
   }
 
   function fadeAudio(targetVol, ms, onDone) {
     if (!bgAudio) return;
-    if (audioFadeRaf) cancelAnimationFrame(audioFadeRaf);
+    clearAudioTimers();
+    const clampedTarget = Math.max(0, Math.min(1, targetVol));
+    if (gainNode && audioCtx) {
+      const now = audioCtx.currentTime;
+      const cur = gainNode.gain.value;
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(cur, now);
+      gainNode.gain.linearRampToValueAtTime(clampedTarget, now + Math.max(0.05, ms / 1000));
+      if (onDone) {
+        audioStopTimer = setTimeout(() => {
+          audioStopTimer = null;
+          onDone();
+        }, Math.max(50, ms) + 40);
+      }
+      return;
+    }
     const startVol = bgAudio.volume;
     const t0 = performance.now();
     function tick(now) {
       const p = Math.min(1, (now - t0) / Math.max(1, ms));
-      bgAudio.volume = Math.max(0, Math.min(1, startVol + (targetVol - startVol) * p));
+      bgAudio.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * p));
       if (p < 1) audioFadeRaf = requestAnimationFrame(tick);
-      else if (onDone) onDone();
+      else {
+        audioFadeRaf = null;
+        if (onDone) onDone();
+      }
     }
     audioFadeRaf = requestAnimationFrame(tick);
+  }
+
+  function fadeOutAndStopAudio(ms) {
+    if (!hasAudio || !bgAudio || bgAudio.paused) return;
+    fadeAudio(0, ms, () => {
+      bgAudio.pause();
+      try { bgAudio.currentTime = 0; } catch (_) {}
+      setSoundUI(false);
+    });
   }
 
   function setSoundUI(playing) {
@@ -336,10 +376,24 @@ const INVITATION_CONFIG = {
     soundPill.setAttribute("aria-label", playing ? "Mute music" : "Play music");
   }
 
-  function enableSound() {
+  function enableSound(fromUserGesture) {
     if (!hasAudio || !bgAudio) return;
+    clearAudioTimers();
     userMutedExplicitly = false;
-    try { bgAudio.volume = 0.01; } catch (_) {}
+    if (fromUserGesture) {
+      ensureAudioGraph();
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+    if (gainNode && audioCtx) {
+      const now = audioCtx.currentTime;
+      gainNode.gain.cancelScheduledValues(now);
+      gainNode.gain.setValueAtTime(0.001, now);
+      try { bgAudio.volume = 1; } catch (_) {}
+    } else {
+      try { bgAudio.volume = 0.01; } catch (_) {}
+    }
     const playPromise = bgAudio.play();
     if (playPromise && typeof playPromise.then === "function") {
       playPromise.then(() => {
@@ -350,20 +404,33 @@ const INVITATION_CONFIG = {
     }
   }
 
+  if (hasAudio && bgAudio && soundPill) {
+    bgAudio.src = resolvedAudioUrl;
+    bgAudio.volume = 0;
+    soundPill.hidden = false;
+    bgAudio.addEventListener("ended", () => {
+      setSoundUI(false);
+    });
+    // Try gentle autoplay immediately if browser permits audio; fallback gracefully to Tap for Sound pill
+    if (!prefersReducedMotion) {
+      enableSound(false);
+    }
+  }
+
   if (soundPill) {
     soundPill.addEventListener("click", (e) => {
       e.stopPropagation();
       if (!hasAudio || !bgAudio) return;
       if (bgAudio.paused) {
-        enableSound();
+        enableSound(true);
       } else {
         userMutedExplicitly = true;
-        fadeAudio(0, 320, () => { bgAudio.pause(); setSoundUI(false); });
+        fadeAudio(0, 380, () => { bgAudio.pause(); setSoundUI(false); });
       }
     });
   }
 
-  // Gently pause music if guest switches tabs or locks phone; resume when returning
+  // Gently pause music if guest switches tabs or locks phone; resume when returning during video
   document.addEventListener("visibilitychange", () => {
     if (!hasAudio || !bgAudio) return;
     if (document.hidden) {
@@ -371,9 +438,9 @@ const INVITATION_CONFIG = {
         pausedByVisibility = true;
         bgAudio.pause();
       }
-    } else if (pausedByVisibility && !userMutedExplicitly) {
+    } else if (pausedByVisibility && !userMutedExplicitly && !cardsShown) {
       pausedByVisibility = false;
-      enableSound();
+      enableSound(false);
     }
   });
 
@@ -436,6 +503,8 @@ const INVITATION_CONFIG = {
 
     // Freeze the video cleanly at the exact open-folio frame so the cards lift straight off it!
     if (video && !video.paused) video.pause();
+    // Slowly fade out the background music so it melts away gracefully once the video is done!
+    fadeOutAndStopAudio(INVITATION_CONFIG.audioFadeOutMs);
     const videoBox = getRenderedVideoBox(video);
 
     if (replayBtn) replayBtn.hidden = false;
@@ -537,7 +606,10 @@ const INVITATION_CONFIG = {
       document.body.classList.add("is-paused");
       showOverlay("Tap to Play");
     });
-    if (hasAudio && !audioUnlocked && !userMutedExplicitly) enableSound();
+    if (hasAudio && bgAudio && !userMutedExplicitly) {
+      try { bgAudio.currentTime = 0; } catch (_) {}
+      enableSound(true);
+    }
   }
 
   function markVideoReady() {
@@ -598,6 +670,9 @@ const INVITATION_CONFIG = {
       if (!video.ended && !cardsShown) {
         document.body.classList.add("is-paused");
         showOverlay("Resume");
+        if (hasAudio && bgAudio && !bgAudio.paused) {
+          fadeAudio(0, 260, () => { bgAudio.pause(); setSoundUI(false); });
+        }
       }
     });
 
@@ -608,13 +683,13 @@ const INVITATION_CONFIG = {
     video.addEventListener("click", () => {
       if (cardsShown) return;
       revealControlsTemporarily(2600);
-      if (hasAudio && !audioUnlocked && !video.paused) {
-        enableSound();
+      if (hasAudio && !audioUnlocked && !userMutedExplicitly && !video.paused) {
+        enableSound(true);
         return;
       }
       if (video.paused) {
         video.play().catch(() => {});
-        if (hasAudio && !audioUnlocked && !userMutedExplicitly) enableSound();
+        if (hasAudio && !userMutedExplicitly && bgAudio && bgAudio.paused) enableSound(true);
       } else {
         video.pause();
       }
@@ -633,7 +708,7 @@ const INVITATION_CONFIG = {
     overlayBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       video.play().catch(() => {});
-      if (hasAudio && !audioUnlocked && !userMutedExplicitly) enableSound();
+      if (hasAudio && !userMutedExplicitly && bgAudio && bgAudio.paused) enableSound(true);
     });
   }
 
