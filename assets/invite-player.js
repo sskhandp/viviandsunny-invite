@@ -3,9 +3,9 @@
 // To enable background music, paste your audio file path or direct URL below.
 // =============================================================================
 const INVITATION_CONFIG = {
-  audioUrl: "./assets/wedding-music.m4a?v=20261218e",
-  audioVolume: 0.48,      // Warm listening volume (0.0 - 1.0)
-  audioFadeMs: 1100,      // Smooth fade-in duration when sound starts
+  audioUrl: "./assets/wedding-music.m4a?v=20261218g",
+  audioVolume: 0.52,      // Warm listening volume (0.0 - 1.0)
+  audioFadeMs: 900,       // Smooth fade-in duration when sound starts
   audioFadeOutMs: 3200,   // Slow cinematic fade-out once video finishes
   rsvpUrl: "https://withjoy.com/sundeepkhandpur-and-vivienkong"
 };
@@ -17,6 +17,8 @@ const INVITATION_CONFIG = {
   const inviteLoader   = document.getElementById("invite-loader");
   const loaderBar      = document.getElementById("invite-loader-bar");
   const loaderPct      = document.getElementById("invite-loader-pct");
+  const openInviteBtn  = document.getElementById("open-invite-btn");
+  const openInviteLbl  = document.getElementById("open-invite-label");
   const progressFill   = document.getElementById("video-progress-fill");
   const overlayBtn     = document.getElementById("stage-overlay-btn");
   const overlayLabel   = document.getElementById("stage-overlay-label");
@@ -217,7 +219,9 @@ const INVITATION_CONFIG = {
         if (resumeTime > 0 && resumeTime < (video.duration || 999)) {
           try { video.currentTime = resumeTime; } catch (_) {}
         }
-        if (!wasPaused) attemptAutoplay();
+        if (!wasPaused && hasOpened) {
+          video.play().then(markVideoReady).catch(() => {});
+        }
       }, { once: true });
     }
   }
@@ -286,14 +290,16 @@ const INVITATION_CONFIG = {
   document.addEventListener("touchcancel", () => { touchAxis = null; }, { passive: true });
 
   // ---------------------------------------------------------------------------
-  // 2. Background Music (Smooth fade-in, slow 3.2s fade-out to stop when video
-  //    ends — uses Web Audio GainNode on user tap so fades work on iOS Safari!)
+  // 2. Background Music (ON by default! Uses Web Audio GainNode + Safari
+  //    playback audioSession so unmuted audio & slow 3.2s fade-out work on iOS!)
   // ---------------------------------------------------------------------------
   let audioFadeRaf = null;
   let audioStopTimer = null;
   let audioUnlocked = false;
   let userMutedExplicitly = false;
   let pausedByVisibility = false;
+  let awaitingOpen = false;
+  let hasOpened = false;
   let audioCtx = null;
   let gainNode = null;
   let sourceNode = null;
@@ -305,13 +311,17 @@ const INVITATION_CONFIG = {
 
   function ensureAudioGraph() {
     if (!bgAudio || sourceNode) return;
+    // Allow intentional music playback even when iPhone physical Silent switch is on (Safari 17+)
+    if (typeof navigator !== "undefined" && navigator.audioSession) {
+      try { navigator.audioSession.type = "playback"; } catch (_) {}
+    }
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
     try {
       audioCtx = new Ctx();
       sourceNode = audioCtx.createMediaElementSource(bgAudio);
       gainNode = audioCtx.createGain();
-      gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+      gainNode.gain.setValueAtTime(INVITATION_CONFIG.audioVolume, audioCtx.currentTime);
       sourceNode.connect(gainNode);
       gainNode.connect(audioCtx.destination);
       bgAudio.volume = 1;
@@ -332,16 +342,23 @@ const INVITATION_CONFIG = {
     clearAudioTimers();
     const clampedTarget = Math.max(0, Math.min(1, targetVol));
     if (gainNode && audioCtx) {
-      const now = audioCtx.currentTime;
-      const cur = gainNode.gain.value;
-      gainNode.gain.cancelScheduledValues(now);
-      gainNode.gain.setValueAtTime(cur, now);
-      gainNode.gain.linearRampToValueAtTime(clampedTarget, now + Math.max(0.05, ms / 1000));
-      if (onDone) {
-        audioStopTimer = setTimeout(() => {
-          audioStopTimer = null;
-          onDone();
-        }, Math.max(50, ms) + 40);
+      const scheduleRamp = () => {
+        const now = audioCtx.currentTime;
+        const cur = gainNode.gain.value;
+        gainNode.gain.cancelScheduledValues(now);
+        gainNode.gain.setValueAtTime(cur, now);
+        gainNode.gain.linearRampToValueAtTime(clampedTarget, now + Math.max(0.05, ms / 1000));
+        if (onDone) {
+          audioStopTimer = setTimeout(() => {
+            audioStopTimer = null;
+            onDone();
+          }, Math.max(50, ms) + 50);
+        }
+      };
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().then(scheduleRamp).catch(scheduleRamp);
+      } else {
+        scheduleRamp();
       }
       return;
     }
@@ -368,34 +385,20 @@ const INVITATION_CONFIG = {
     });
   }
 
-  function setSoundUI(playing) {
+  function setSoundUI(on) {
     if (!soundPill) return;
-    soundPill.classList.toggle("is-unmuted", playing);
-    soundPill.setAttribute("aria-pressed", playing ? "true" : "false");
-    soundPill.setAttribute("aria-label", playing ? "Mute music" : "Unmute music");
-    soundPill.setAttribute("title", playing ? "Mute music" : "Unmute music");
+    soundPill.classList.toggle("is-unmuted", on);
+    soundPill.setAttribute("aria-pressed", on ? "true" : "false");
+    soundPill.setAttribute("aria-label", on ? "Mute music" : "Unmute music");
+    soundPill.setAttribute("title", on ? "Mute music" : "Unmute music");
   }
 
-  function removeFirstGestureUnlock() {
-    document.removeEventListener("pointerdown", unlockOnFirstGesture, true);
-    document.removeEventListener("keydown", unlockOnFirstGesture, true);
-  }
-
-  function unlockOnFirstGesture(e) {
-    if (!hasAudio || !bgAudio || userMutedExplicitly || cardsShown) {
-      removeFirstGestureUnlock();
+  function startAudioPlayback(fromUserGesture, onResult) {
+    if (!hasAudio || !bgAudio || userMutedExplicitly) {
+      if (onResult) onResult(false);
       return;
     }
-    // Let the speaker button's own click handler handle direct toggles
-    if (soundPill && e.target && soundPill.contains(e.target)) return;
-    removeFirstGestureUnlock();
-    if (bgAudio.paused) enableSound(true);
-  }
-
-  function enableSound(fromUserGesture) {
-    if (!hasAudio || !bgAudio) return;
     clearAudioTimers();
-    userMutedExplicitly = false;
     if (fromUserGesture) {
       ensureAudioGraph();
       if (audioCtx && audioCtx.state === "suspended") {
@@ -405,24 +408,96 @@ const INVITATION_CONFIG = {
     if (gainNode && audioCtx) {
       const now = audioCtx.currentTime;
       gainNode.gain.cancelScheduledValues(now);
-      gainNode.gain.setValueAtTime(0.001, now);
+      gainNode.gain.setValueAtTime(0.02, now);
       try { bgAudio.volume = 1; } catch (_) {}
     } else {
-      try { bgAudio.volume = 0.01; } catch (_) {}
+      try { bgAudio.volume = 0.02; } catch (_) {}
     }
     const playPromise = bgAudio.play();
     if (playPromise && typeof playPromise.then === "function") {
       playPromise.then(() => {
         audioUnlocked = true;
-        removeFirstGestureUnlock();
         setSoundUI(true);
         fadeAudio(INVITATION_CONFIG.audioVolume, INVITATION_CONFIG.audioFadeMs);
+        if (onResult) onResult(true);
       }).catch(() => {
-        // Browser blocked unmuted autoplay until first interaction — stay ready to unlock immediately on first touch
-        setSoundUI(false);
-        document.addEventListener("pointerdown", unlockOnFirstGesture, true);
-        document.addEventListener("keydown", unlockOnFirstGesture, true);
+        if (onResult) onResult(false);
       });
+    } else if (onResult) {
+      onResult(false);
+    }
+  }
+
+  function enableSound(fromUserGesture) {
+    userMutedExplicitly = false;
+    startAudioPlayback(fromUserGesture, (ok) => {
+      if (!ok) setSoundUI(false);
+    });
+  }
+
+  function showTapToOpen() {
+    if (hasOpened || cardsShown || prefersReducedMotion) return;
+    awaitingOpen = true;
+    // Pause loader cleanly without retiring it yet so slow cellular can still show progress after tap if needed
+    if (loaderDelayTimer) { clearTimeout(loaderDelayTimer); loaderDelayTimer = null; }
+    loaderActive = false;
+    document.body.classList.remove("is-loading-video");
+    if (inviteLoader) {
+      inviteLoader.classList.remove("is-visible");
+      inviteLoader.hidden = true;
+    }
+    document.body.classList.add("awaiting-open");
+    if (openInviteLbl) {
+      const isTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches || isPortraitMode();
+      openInviteLbl.textContent = isTouch ? "Tap to Open" : "Open Invitation";
+    }
+    if (openInviteBtn) {
+      openInviteBtn.hidden = false;
+      requestAnimationFrame(() => {
+        if (awaitingOpen && openInviteBtn) openInviteBtn.classList.add("is-visible");
+      });
+    }
+    // Sound stays ON by default (unless guest tapped speaker to mute beforehand)
+    setSoundUI(!userMutedExplicitly);
+  }
+
+  function hideTapToOpen() {
+    awaitingOpen = false;
+    document.body.classList.remove("awaiting-open");
+    if (openInviteBtn) {
+      openInviteBtn.classList.remove("is-visible");
+      setTimeout(() => {
+        if (!awaitingOpen && openInviteBtn) openInviteBtn.hidden = true;
+      }, 520);
+    }
+  }
+
+  function openInvitationFromTap() {
+    if (!video || hasOpened || cardsShown) return;
+    hasOpened = true;
+    hideTapToOpen();
+    // Show one-shot champagne-gold loading progress if 4K video still needs a moment to buffer on cellular
+    if (video.readyState < 3) {
+      startLoader();
+    } else {
+      completeLoader();
+    }
+    // Synchronously unlock & start piano music from note 1 inside this user tap!
+    if (hasAudio && !userMutedExplicitly) {
+      try { bgAudio.currentTime = 0; } catch (_) {}
+      enableSound(true);
+    }
+    video.muted = true;
+    try { video.currentTime = 0; } catch (_) {}
+    const vp = video.play();
+    if (vp && typeof vp.then === "function") {
+      vp.then(markVideoReady).catch(() => {
+        document.body.classList.add("is-paused");
+        showOverlay("Tap to Play");
+        completeLoader();
+      });
+    } else {
+      markVideoReady();
     }
   }
 
@@ -430,26 +505,34 @@ const INVITATION_CONFIG = {
     bgAudio.src = resolvedAudioUrl;
     bgAudio.volume = 0;
     soundPill.hidden = false;
+    setSoundUI(!prefersReducedMotion);
     bgAudio.addEventListener("ended", () => {
       setSoundUI(false);
     });
-    // Sound ON by default: attempt immediate playback; if browser requires a gesture, first tap unlocks smoothly
-    if (!prefersReducedMotion) {
-      enableSound(false);
-    } else {
-      setSoundUI(false);
-    }
+  }
+
+  if (openInviteBtn) {
+    openInviteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openInvitationFromTap();
+    });
   }
 
   if (soundPill) {
     soundPill.addEventListener("click", (e) => {
       e.stopPropagation();
       if (!hasAudio || !bgAudio) return;
+      // Before opening the envelope, clicking speaker simply toggles default sound preference
+      if (awaitingOpen) {
+        userMutedExplicitly = !userMutedExplicitly;
+        setSoundUI(!userMutedExplicitly);
+        soundPill.blur();
+        return;
+      }
       if (bgAudio.paused) {
         enableSound(true);
       } else {
         userMutedExplicitly = true;
-        removeFirstGestureUnlock();
         fadeAudio(0, 380, () => { bgAudio.pause(); setSoundUI(false); });
       }
       soundPill.blur();
@@ -464,7 +547,7 @@ const INVITATION_CONFIG = {
         pausedByVisibility = true;
         bgAudio.pause();
       }
-    } else if (pausedByVisibility && !userMutedExplicitly && !cardsShown) {
+    } else if (pausedByVisibility && !userMutedExplicitly && !cardsShown && hasOpened) {
       pausedByVisibility = false;
       enableSound(false);
     }
@@ -522,6 +605,7 @@ const INVITATION_CONFIG = {
   function transitionToCards() {
     if (cardsShown) return;
     cardsShown = true;
+    hideTapToOpen();
     completeLoader();
     hideOverlay();
     document.body.classList.remove("is-paused", "controls-visible");
@@ -614,6 +698,8 @@ const INVITATION_CONFIG = {
       morphCleanupTimer = null;
     }
     cardsShown = false;
+    hasOpened = true;
+    hideTapToOpen();
     cardButtons.forEach((btn) => {
       btn.style.transition = "";
       btn.style.transform = "";
@@ -646,30 +732,56 @@ const INVITATION_CONFIG = {
   }
 
   function attemptAutoplay() {
-    if (!video) return;
+    if (!video || hasOpened || awaitingOpen) return;
     if (prefersReducedMotion) {
       video.pause();
       transitionToCards();
       return;
     }
+    // If audio is enabled & not muted, first check whether this browser allows unmuted autoplay.
+    // On mobile (iOS Safari / Android Chrome) and fresh desktop tabs where sound autoplay is
+    // blocked, wait cleanly on the closed velvet envelope with "Tap to Open" so ONE tap opens
+    // the envelope AND starts the piano UNMUTED from note 1!
+    if (hasAudio && !userMutedExplicitly) {
+      startAudioPlayback(false, (audioAllowed) => {
+        if (hasOpened || cardsShown) return;
+        if (!audioAllowed) {
+          showTapToOpen();
+          return;
+        }
+        hasOpened = true;
+        video.muted = true;
+        const p = video.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            document.body.classList.remove("is-paused");
+            hideOverlay();
+            markVideoReady();
+          }).catch(() => {
+            hasOpened = false;
+            fadeOutAndStopAudio(200);
+            showTapToOpen();
+          });
+        }
+      });
+      return;
+    }
+    hasOpened = true;
     video.muted = true;
     const p = video.play();
     if (p && typeof p.then === "function") {
       p.then(() => {
         document.body.classList.remove("is-paused");
         hideOverlay();
+        markVideoReady();
       }).catch(() => {
-        document.body.classList.add("is-paused");
-        showOverlay("Tap to Play");
-        completeLoader();
+        hasOpened = false;
+        showTapToOpen();
       });
     }
   }
 
   if (video) {
-    if (!prefersReducedMotion && video.readyState < 3) {
-      startLoader();
-    }
     video.addEventListener("loadedmetadata", bumpLoaderProgress);
     video.addEventListener("progress", bumpLoaderProgress);
     video.addEventListener("loadeddata", bumpLoaderProgress);
@@ -708,6 +820,10 @@ const INVITATION_CONFIG = {
 
     video.addEventListener("click", () => {
       if (cardsShown) return;
+      if (awaitingOpen || !hasOpened) {
+        openInvitationFromTap();
+        return;
+      }
       revealControlsTemporarily(2600);
       if (hasAudio && !audioUnlocked && !userMutedExplicitly && !video.paused) {
         enableSound(true);
@@ -721,13 +837,52 @@ const INVITATION_CONFIG = {
       }
     });
 
-    if (video.readyState >= 3) attemptAutoplay();
-    else video.addEventListener("canplay", attemptAutoplay, { once: true });
-    setTimeout(() => {
-      if (!prefersReducedMotion && !cardsShown && video.paused && video.currentTime === 0 && video.readyState >= 2) {
-        attemptAutoplay();
+    if (cinemaStage) {
+      cinemaStage.addEventListener("click", (e) => {
+        if (e.target === video) return;
+        if (awaitingOpen || !hasOpened) {
+          openInvitationFromTap();
+        }
+      });
+    }
+
+    // Immediately probe autoplay: if browser permits sound, buffer + autoplay smoothly;
+    // on iOS Safari / Android Chrome / browsers blocking unmuted autoplay, show the
+    // sleek "Tap to Open" prompt immediately on the closed velvet envelope (never stuck
+    // waiting on iOS preload restrictions!).
+    if (prefersReducedMotion) {
+      transitionToCards();
+    } else if (hasAudio && !userMutedExplicitly) {
+      startAudioPlayback(false, (audioAllowed) => {
+        if (hasOpened || cardsShown) return;
+        if (!audioAllowed) {
+          showTapToOpen();
+          return;
+        }
+        // Browser permitted unmuted autoplay! Start video immediately (with loader if still buffering)
+        hasOpened = true;
+        if (video.readyState < 3) startLoader();
+        video.muted = true;
+        const p = video.play();
+        if (p && typeof p.then === "function") {
+          p.then(() => {
+            document.body.classList.remove("is-paused");
+            hideOverlay();
+            markVideoReady();
+          }).catch(() => {
+            hasOpened = false;
+            fadeOutAndStopAudio(200);
+            showTapToOpen();
+          });
+        }
+      });
+    } else {
+      if (video.readyState >= 3) attemptAutoplay();
+      else {
+        startLoader();
+        video.addEventListener("canplay", attemptAutoplay, { once: true });
       }
-    }, 3200);
+    }
   }
 
   if (overlayBtn && video) {
