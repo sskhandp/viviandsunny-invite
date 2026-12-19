@@ -711,18 +711,15 @@ body.showing-cards .suite-card-slot:focus-within .card-flip-btn {
 }
 
 /* ============================================================================
-   3. WHISPER-SHEER FLOATING CONTROLS
-      - While video plays: positioned TOP-CENTER in pure open sunlit linen so
-        RSVP / Resume NEVER cover the fluttering golden peacock feather below!
-      - Once 4K cards appear (no peacock feather): Replay + RSVP rest cleanly at
-        BOTTOM-CENTER below the interactive cards!
+   3. WHISPER-SHEER FLOATING CONTROLS (Bottom-Center)
+      - Hidden cleanly while video plays, gently revealed on hover/tap or pause.
+      - Once 4K cards appear, Replay + RSVP rest at bottom-center.
    ============================================================================ */
 .floating-dock {
   position: fixed;
   inset-inline-start: 50%;
-  inset-block-start: max(16px, env(safe-area-inset-top));
-  inset-block-end: auto;
-  transform: translate(-50%, -6px);
+  inset-block-end: max(14px, env(safe-area-inset-bottom));
+  transform: translate(-50%, 6px);
   z-index: 16;
   display: inline-flex;
   align-items: center;
@@ -733,11 +730,7 @@ body.showing-cards .suite-card-slot:focus-within .card-flip-btn {
   transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Once 4K interactive cards are shown (peacock feather gone), place Replay + RSVP cleanly at bottom-center */
 body.showing-cards .floating-dock {
-  inset-block-start: auto;
-  inset-block-end: max(12px, env(safe-area-inset-bottom));
-  transform: translate(-50%, 0);
   transition: opacity 0.65s ease 0.55s, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.55s;
 }
 
@@ -749,6 +742,12 @@ body.is-paused .floating-dock,
 .floating-dock:focus-within {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* Keep bottom-center dock hidden while the loading progress capsule is actively visible */
+body.is-loading-video:not(.is-paused):not(.showing-cards) .floating-dock {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .glass-btn {

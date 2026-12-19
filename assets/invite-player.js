@@ -121,6 +121,7 @@ const INVITATION_CONFIG = {
       loaderFinishing = false;
       if (loaderHideTimer) clearTimeout(loaderHideTimer);
       loaderHideTimer = setTimeout(() => {
+        document.body.classList.remove("is-loading-video");
         if (inviteLoader) {
           inviteLoader.classList.remove("is-visible");
           inviteLoader.classList.add("is-done");
@@ -146,6 +147,7 @@ const INVITATION_CONFIG = {
 
     const reveal = () => {
       if (!loaderActive || cardsShown) return;
+      document.body.classList.add("is-loading-video");
       inviteLoader.classList.add("is-visible");
     };
     if (immediate) reveal();
@@ -170,6 +172,7 @@ const INVITATION_CONFIG = {
       loaderActive = false;
       loaderFinishing = false;
       if (loaderRaf) { cancelAnimationFrame(loaderRaf); loaderRaf = null; }
+      document.body.classList.remove("is-loading-video");
       inviteLoader.classList.remove("is-visible");
       inviteLoader.classList.add("is-done");
       return;
