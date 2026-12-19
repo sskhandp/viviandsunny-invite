@@ -14,10 +14,8 @@ const INVITATION_CONFIG = {
   const cinemaPoster   = document.getElementById("cinema-poster");
   const video          = document.getElementById("invite-video");
   const inviteLoader   = document.getElementById("invite-loader");
-  const loaderLabel    = document.getElementById("invite-loader-label");
   const loaderBar      = document.getElementById("invite-loader-bar");
   const loaderPct      = document.getElementById("invite-loader-pct");
-  const loaderGlint    = document.getElementById("invite-loader-glint");
   const progressFill   = document.getElementById("video-progress-fill");
   const overlayBtn     = document.getElementById("stage-overlay-btn");
   const overlayLabel   = document.getElementById("stage-overlay-label");
@@ -47,22 +45,28 @@ const INVITATION_CONFIG = {
   let morphCleanupTimer = null;
 
   // ---------------------------------------------------------------------------
-  // 0. Sleek Champagne-Gold Video Buffer Progress (Real buffer + liquid lerp)
+  // 0. One-Shot Champagne-Gold Initial Video Buffer Progress
+  //    - Runs ONLY ONCE before initial playback opens; never loops or repeats!
   // ---------------------------------------------------------------------------
   let loaderTarget = 0;
   let loaderShown = 0;
   let loaderActive = false;
   let loaderFinishing = false;
+  let loaderRetired = false;
   let loaderRaf = null;
   let loaderHideTimer = null;
+  let loaderRetireTimer = null;
   let loaderDelayTimer = null;
   let loaderLastTick = 0;
 
   function paintLoader(pct) {
     const clamped = Math.max(0, Math.min(100, pct));
-    if (loaderBar) loaderBar.value = clamped;
-    if (loaderPct) loaderPct.textContent = `${Math.round(clamped)}%`;
-    if (loaderGlint) loaderGlint.style.setProperty("--loader-pct", `${clamped.toFixed(2)}%`);
+    const rounded = Math.round(clamped);
+    if (loaderBar) {
+      loaderBar.setAttribute("aria-valuenow", String(rounded));
+      loaderBar.style.setProperty("--loader-pct", `${clamped.toFixed(2)}%`);
+    }
+    if (loaderPct) loaderPct.textContent = `${rounded}%`;
   }
 
   function computeBufferedProgress() {
@@ -75,15 +79,14 @@ const INVITATION_CONFIG = {
     if (rs >= 4) floor = Math.max(floor, 97);
 
     if (video.duration > 0 && video.buffered && video.buffered.length > 0) {
-      const cur = video.currentTime || 0;
-      let aheadEnd = cur;
+      let aheadEnd = 0;
       for (let i = 0; i < video.buffered.length; i++) {
-        if (video.buffered.start(i) <= cur + 0.5 && video.buffered.end(i) > aheadEnd) {
+        if (video.buffered.start(i) <= 0.5 && video.buffered.end(i) > aheadEnd) {
           aheadEnd = video.buffered.end(i);
         }
       }
       const neededWindow = Math.min(video.duration, 4.5);
-      const ratio = Math.max(0, Math.min(1, (aheadEnd - cur) / Math.max(0.5, neededWindow)));
+      const ratio = Math.max(0, Math.min(1, aheadEnd / Math.max(0.5, neededWindow)));
       floor = Math.max(floor, 34 + ratio * 58);
     }
     return Math.min(97, floor);
@@ -98,7 +101,6 @@ const INVITATION_CONFIG = {
     loaderLastTick = now;
 
     if (!loaderFinishing) {
-      // Gentle living trickle toward real buffer ceiling so bar never feels frozen on slow networks
       const cap = Math.max(loaderTarget, 32);
       if (loaderTarget < 94) {
         const room = Math.max(0, cap - loaderShown);
@@ -125,6 +127,10 @@ const INVITATION_CONFIG = {
         if (inviteLoader) {
           inviteLoader.classList.remove("is-visible");
           inviteLoader.classList.add("is-done");
+          if (loaderRetireTimer) clearTimeout(loaderRetireTimer);
+          loaderRetireTimer = setTimeout(() => {
+            if (inviteLoader && loaderRetired) inviteLoader.hidden = true;
+          }, 520);
         }
       }, 160);
       return;
@@ -132,9 +138,8 @@ const INVITATION_CONFIG = {
     loaderRaf = requestAnimationFrame(tickLoader);
   }
 
-  function startLoader(immediate, caption) {
-    if (!inviteLoader || prefersReducedMotion || cardsShown) return;
-    if (loaderLabel && caption) loaderLabel.textContent = caption;
+  function startLoader() {
+    if (!inviteLoader || loaderRetired || loaderActive || prefersReducedMotion || cardsShown) return;
     if (loaderHideTimer) { clearTimeout(loaderHideTimer); loaderHideTimer = null; }
     if (loaderDelayTimer) { clearTimeout(loaderDelayTimer); loaderDelayTimer = null; }
     loaderFinishing = false;
@@ -143,15 +148,14 @@ const INVITATION_CONFIG = {
     loaderTarget = Math.max(loaderTarget, realNow, 10);
     if (loaderShown < 4) loaderShown = 4;
     paintLoader(loaderShown);
+    inviteLoader.hidden = false;
     inviteLoader.classList.remove("is-done");
 
-    const reveal = () => {
-      if (!loaderActive || cardsShown) return;
+    loaderDelayTimer = setTimeout(() => {
+      if (!loaderActive || loaderRetired || cardsShown) return;
       document.body.classList.add("is-loading-video");
       inviteLoader.classList.add("is-visible");
-    };
-    if (immediate) reveal();
-    else loaderDelayTimer = setTimeout(reveal, 120);
+    }, 120);
 
     if (!loaderRaf) {
       loaderLastTick = 0;
@@ -160,13 +164,14 @@ const INVITATION_CONFIG = {
   }
 
   function bumpLoaderProgress() {
-    if (!loaderActive) return;
+    if (!loaderActive || loaderRetired) return;
     const realNow = computeBufferedProgress();
     if (realNow > loaderTarget) loaderTarget = realNow;
   }
 
   function completeLoader() {
-    if (!inviteLoader) return;
+    if (!inviteLoader || loaderRetired) return;
+    loaderRetired = true;
     if (loaderDelayTimer) { clearTimeout(loaderDelayTimer); loaderDelayTimer = null; }
     if (!inviteLoader.classList.contains("is-visible")) {
       loaderActive = false;
@@ -175,6 +180,7 @@ const INVITATION_CONFIG = {
       document.body.classList.remove("is-loading-video");
       inviteLoader.classList.remove("is-visible");
       inviteLoader.classList.add("is-done");
+      inviteLoader.hidden = true;
       return;
     }
     loaderTarget = 100;
@@ -204,9 +210,6 @@ const INVITATION_CONFIG = {
     const resumeTime = (!cardsShown && video.currentTime > 0.1) ? video.currentTime : 0;
     const wasPaused = video.paused;
     if (cinemaStage) cinemaStage.classList.remove("is-video-ready");
-    loaderShown = 0;
-    loaderTarget = 0;
-    startLoader(false, "Opening Invitation");
     video.src = nextSrc;
     video.load();
     if (!cardsShown && !prefersReducedMotion) {
@@ -529,24 +532,13 @@ const INVITATION_CONFIG = {
 
   if (video) {
     if (!prefersReducedMotion && video.readyState < 3) {
-      startLoader(false, "Opening Invitation");
+      startLoader();
     }
-    video.addEventListener("loadstart", () => {
-      if (!cardsShown) startLoader(false, "Opening Invitation");
-    });
     video.addEventListener("loadedmetadata", bumpLoaderProgress);
     video.addEventListener("progress", bumpLoaderProgress);
     video.addEventListener("loadeddata", bumpLoaderProgress);
     video.addEventListener("canplay", bumpLoaderProgress);
     video.addEventListener("canplaythrough", bumpLoaderProgress);
-    video.addEventListener("waiting", () => {
-      if (!cardsShown && !video.paused) {
-        const midPlay = video.currentTime > 0.5;
-        loaderShown = Math.min(loaderShown, 38);
-        loaderTarget = Math.max(42, computeBufferedProgress());
-        startLoader(false, midPlay ? "Loading" : "Opening Invitation");
-      }
-    });
     video.addEventListener("playing", markVideoReady);
     video.addEventListener("timeupdate", () => {
       if (video.currentTime > 0.02) markVideoReady();

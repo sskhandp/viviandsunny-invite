@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/invite-player.css">
+  <link rel="stylesheet" href="../assets/invite-player.css?v=20261218b">
 </head>
 <body data-asset-prefix="../assets/" data-cards-at="20.70">
   <main class="page-shell">
@@ -26,17 +26,17 @@
       <img
         id="cinema-poster"
         class="cinema-poster"
-        data-poster-desktop="../assets/poster-envelope-4k.jpg"
-        data-poster-mobile="../assets/poster-envelope-mobile-4k.jpg"
+        data-poster-desktop="../assets/poster-envelope-4k.jpg?v=20261218b"
+        data-poster-mobile="../assets/poster-envelope-mobile-4k.jpg?v=20261218b"
         alt=""
         aria-hidden="true">
       <video
         id="invite-video"
         class="cinema-video"
-        data-src-desktop="../assets/wedding-and-brunch.mp4"
-        data-src-mobile="../assets/wedding-and-brunch-mobile.mp4"
-        data-poster-desktop="../assets/poster-envelope-4k.jpg"
-        data-poster-mobile="../assets/poster-envelope-mobile-4k.jpg"
+        data-src-desktop="../assets/wedding-and-brunch.mp4?v=20261218b"
+        data-src-mobile="../assets/wedding-and-brunch-mobile.mp4?v=20261218b"
+        data-poster-desktop="../assets/poster-envelope-4k.jpg?v=20261218b"
+        data-poster-mobile="../assets/poster-envelope-mobile-4k.jpg?v=20261218b"
         autoplay
         muted
         playsinline
@@ -55,18 +55,6 @@
         })();
       </script>
     </section>
-
-    <div id="invite-loader" class="invite-loader" role="status" aria-live="polite">
-      <div class="loader-header">
-        <span class="loader-diamond" aria-hidden="true"></span>
-        <label id="invite-loader-label" class="loader-label" for="invite-loader-bar">Opening Invitation</label>
-        <span id="invite-loader-pct" class="loader-pct" aria-hidden="true">0%</span>
-      </div>
-      <div class="loader-bar-wrap">
-        <progress id="invite-loader-bar" class="loader-progress" value="0" max="100"></progress>
-        <span id="invite-loader-glint" class="loader-glint" aria-hidden="true"></span>
-      </div>
-    </div>
 
     <section id="cards-gallery" class="cards-gallery" aria-label="Wedding Weekend Invitation Cards" aria-hidden="true">
       <div class="cards-row cards-row-duo">
@@ -175,6 +163,18 @@
     </div>
   </main>
 
+  <div id="invite-loader" class="invite-loader" role="status" aria-live="polite" hidden>
+    <div class="loader-header">
+      <span class="loader-diamond" aria-hidden="true"></span>
+      <span id="invite-loader-label" class="loader-label">Opening Invitation</span>
+      <span id="invite-loader-pct" class="loader-pct" aria-hidden="true">0%</span>
+    </div>
+    <div id="invite-loader-bar" class="loader-track" role="progressbar" aria-labelledby="invite-loader-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span id="invite-loader-fill" class="loader-fill"></span>
+      <span id="invite-loader-glint" class="loader-glint" aria-hidden="true"></span>
+    </div>
+  </div>
+
   <dialog id="card-lightbox" class="card-lightbox" aria-label="4K Card Preview">
     <div class="lightbox-inner">
       <div id="lightbox-card-wrap" class="lightbox-card-wrap">
@@ -190,6 +190,6 @@
   </dialog>
 
   <audio id="bg-audio" loop preload="none"></audio>
-  <script src="../assets/invite-player.js"></script>
+  <script src="../assets/invite-player.js?v=20261218b"></script>
 </body>
 </html>
