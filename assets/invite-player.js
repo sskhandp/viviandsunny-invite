@@ -3,9 +3,9 @@
 // To enable background music, paste your audio file path or direct URL below.
 // =============================================================================
 const INVITATION_CONFIG = {
-  audioUrl: "./assets/wedding-music.m4a?v=20261218g",
-  audioVolume: 0.52,      // Warm listening volume (0.0 - 1.0)
-  audioFadeMs: 900,       // Smooth fade-in duration when sound starts
+  audioUrl: "./assets/wedding-music.m4a?v=20261218h",
+  audioVolume: 0.62,      // Warm listening volume (0.0 - 1.0)
+  audioFadeMs: 80,        // Instant crisp note-1 onset without click
   audioFadeOutMs: 3200,   // Slow cinematic fade-out once video finishes
   rsvpUrl: "https://withjoy.com/sundeepkhandpur-and-vivienkong"
 };
