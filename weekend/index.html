@@ -56,6 +56,18 @@
       </script>
     </section>
 
+    <div id="invite-loader" class="invite-loader" role="status" aria-live="polite">
+      <div class="loader-header">
+        <span class="loader-diamond" aria-hidden="true"></span>
+        <label id="invite-loader-label" class="loader-label" for="invite-loader-bar">Opening Invitation</label>
+        <span id="invite-loader-pct" class="loader-pct" aria-hidden="true">0%</span>
+      </div>
+      <div class="loader-bar-wrap">
+        <progress id="invite-loader-bar" class="loader-progress" value="0" max="100"></progress>
+        <span id="invite-loader-glint" class="loader-glint" aria-hidden="true"></span>
+      </div>
+    </div>
+
     <section id="cards-gallery" class="cards-gallery" aria-label="Wedding Weekend Invitation Cards" aria-hidden="true">
       <div class="cards-row cards-row-duo">
         <button

@@ -175,6 +175,167 @@ body.morph-dissolve .cinema-stage {
   pointer-events: none;
 }
 
+/* ============================================================================
+   1b. SLEEK CHAMPAGNE-GOLD VIDEO LOADING PROGRESS (Frosted Linen Capsule)
+       - Rests cleanly in the open sunlit linen strip directly beneath the
+         closed dusty-rose velvet envelope while the 4K video buffers.
+       - Glides smoothly to 100% and dissolves gently the instant playback begins.
+   ============================================================================ */
+.invite-loader {
+  position: fixed;
+  inset-inline-start: 50%;
+  inset-block-end: max(28px, 4.7dvh);
+  transform: translate(-50%, calc(50% + 6px));
+  z-index: 15;
+  width: min(264px, 72vw);
+  padding: 9px 20px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(154, 120, 58, 0.32);
+  background: rgba(250, 246, 238, 0.58);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow:
+    0 12px 30px -10px rgba(56, 38, 24, 0.16),
+    inset 0 1px 0 rgba(255, 253, 248, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.invite-loader.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 50%);
+}
+
+.invite-loader.is-done,
+body.showing-cards .invite-loader {
+  opacity: 0;
+  transform: translate(-50%, calc(50% - 4px));
+  transition:
+    opacity 0.52s ease-out,
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .invite-loader {
+    inset-block-end: 25.0dvh;
+    width: min(218px, 60vw);
+    padding: 8px 16px 9px;
+    background: rgba(250, 246, 238, 0.66);
+  }
+  .loader-label {
+    font-size: 0.54rem;
+    letter-spacing: 0.20em;
+  }
+}
+
+.loader-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.loader-diamond {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, var(--gold-champagne), var(--gold-mid));
+  box-shadow: 0 0 8px rgba(222, 192, 121, 0.55);
+  animation: loaderDiamondPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes loaderDiamondPulse {
+  0%, 100% { opacity: 0.45; transform: rotate(45deg) scale(0.88); }
+  50% { opacity: 1; transform: rotate(45deg) scale(1.12); }
+}
+
+.loader-label {
+  flex: 1;
+  font-family: var(--font-sans);
+  font-size: 0.58rem;
+  font-weight: 400;
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+  color: rgba(43, 34, 24, 0.82);
+  white-space: nowrap;
+}
+
+.loader-pct {
+  font-family: var(--font-sans);
+  font-size: 0.58rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: rgba(116, 85, 36, 0.90);
+  min-inline-size: 3.2ch;
+  text-align: end;
+}
+
+.loader-bar-wrap {
+  position: relative;
+  width: 100%;
+  height: 2.5px;
+  display: flex;
+  align-items: center;
+}
+
+.loader-progress {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0 solid;
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  border-radius: 999px;
+  overflow: clip;
+  background: rgba(154, 120, 58, 0.16);
+}
+
+.loader-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.loader-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8f6b2d 0%, #c69f4f 52%, #e9cd86 88%, #fff5d4 100%);
+}
+
+.loader-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8f6b2d 0%, #c69f4f 52%, #e9cd86 88%, #fff5d4 100%);
+}
+
+.loader-glint {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--loader-pct, 0%);
+  width: 16px;
+  height: 9px;
+  border-radius: 50%;
+  transform: translate(-65%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 252, 232, 0.98) 0%,
+    rgba(229, 198, 122, 0.62) 48%,
+    rgba(229, 198, 122, 0) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.invite-loader.is-visible .loader-glint {
+  opacity: 1;
+}
+
 /* Whisper-fine champagne-gold progress hairline along very bottom edge */
 .video-progress-track {
   position: fixed;
@@ -917,9 +1078,13 @@ dialog.card-lightbox.is-open .lightbox-actions {
   .cinema-stage,
   .cards-gallery,
   .suite-card-btn,
-  .floating-dock {
+  .floating-dock,
+  .invite-loader {
     transition-duration: 0.2s;
     transition-delay: 0s !important;
+  }
+  .loader-diamond {
+    animation: none;
   }
   .foil-shimmer::before {
     animation: none;
