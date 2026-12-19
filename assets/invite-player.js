@@ -3,9 +3,9 @@
 // To enable background music, paste your audio file path or direct URL below.
 // =============================================================================
 const INVITATION_CONFIG = {
-  audioUrl: "",           // e.g. "./assets/music.mp3" or "https://..."
-  audioVolume: 0.45,      // Gentle listening volume (0.0 - 1.0)
-  audioFadeMs: 1400,      // Smooth fade-in duration when sound is unmuted
+  audioUrl: "./assets/wedding-music.m4a?v=20261218d",
+  audioVolume: 0.48,      // Warm listening volume (0.0 - 1.0)
+  audioFadeMs: 1200,      // Smooth fade-in duration when sound starts
   rsvpUrl: "https://withjoy.com/sundeepkhandpur-and-vivienkong"
 };
 
@@ -286,10 +286,12 @@ const INVITATION_CONFIG = {
   document.addEventListener("touchcancel", () => { touchAxis = null; }, { passive: true });
 
   // ---------------------------------------------------------------------------
-  // 2. Optional Background Music (Unlocked smoothly on first guest tap)
+  // 2. Background Music (Autoplays if allowed, otherwise unlocks on first tap)
   // ---------------------------------------------------------------------------
   let audioFadeRaf = null;
   let audioUnlocked = false;
+  let userMutedExplicitly = false;
+  let pausedByVisibility = false;
   const assetPrefix = document.body.dataset.assetPrefix || "./assets/";
   const resolvedAudioUrl = INVITATION_CONFIG.audioUrl.trim().startsWith("./assets/")
     ? assetPrefix + INVITATION_CONFIG.audioUrl.trim().slice("./assets/".length)
@@ -300,6 +302,17 @@ const INVITATION_CONFIG = {
     bgAudio.src = resolvedAudioUrl;
     bgAudio.volume = 0;
     soundPill.hidden = false;
+    // Try gentle autoplay immediately if browser permits audio; fallback gracefully to Tap for Sound pill
+    if (!prefersReducedMotion) {
+      const autoP = bgAudio.play();
+      if (autoP && typeof autoP.then === "function") {
+        autoP.then(() => {
+          audioUnlocked = true;
+          setSoundUI(true);
+          fadeAudio(INVITATION_CONFIG.audioVolume, INVITATION_CONFIG.audioFadeMs);
+        }).catch(() => setSoundUI(false));
+      }
+    }
   }
 
   function fadeAudio(targetVol, ms, onDone) {
@@ -325,7 +338,8 @@ const INVITATION_CONFIG = {
 
   function enableSound() {
     if (!hasAudio || !bgAudio) return;
-    bgAudio.volume = 0;
+    userMutedExplicitly = false;
+    try { bgAudio.volume = 0.01; } catch (_) {}
     const playPromise = bgAudio.play();
     if (playPromise && typeof playPromise.then === "function") {
       playPromise.then(() => {
@@ -340,10 +354,28 @@ const INVITATION_CONFIG = {
     soundPill.addEventListener("click", (e) => {
       e.stopPropagation();
       if (!hasAudio || !bgAudio) return;
-      if (bgAudio.paused) enableSound();
-      else fadeAudio(0, 350, () => { bgAudio.pause(); setSoundUI(false); });
+      if (bgAudio.paused) {
+        enableSound();
+      } else {
+        userMutedExplicitly = true;
+        fadeAudio(0, 320, () => { bgAudio.pause(); setSoundUI(false); });
+      }
     });
   }
+
+  // Gently pause music if guest switches tabs or locks phone; resume when returning
+  document.addEventListener("visibilitychange", () => {
+    if (!hasAudio || !bgAudio) return;
+    if (document.hidden) {
+      if (!bgAudio.paused) {
+        pausedByVisibility = true;
+        bgAudio.pause();
+      }
+    } else if (pausedByVisibility && !userMutedExplicitly) {
+      pausedByVisibility = false;
+      enableSound();
+    }
+  });
 
   // ---------------------------------------------------------------------------
   // 3. Smooth Crossfade: 4K Video -> Side-by-Side 4K Cards Showcase (+ Replay!)
@@ -505,7 +537,7 @@ const INVITATION_CONFIG = {
       document.body.classList.add("is-paused");
       showOverlay("Tap to Play");
     });
-    if (hasAudio && !audioUnlocked) enableSound();
+    if (hasAudio && !audioUnlocked && !userMutedExplicitly) enableSound();
   }
 
   function markVideoReady() {
@@ -582,7 +614,7 @@ const INVITATION_CONFIG = {
       }
       if (video.paused) {
         video.play().catch(() => {});
-        if (hasAudio && !audioUnlocked) enableSound();
+        if (hasAudio && !audioUnlocked && !userMutedExplicitly) enableSound();
       } else {
         video.pause();
       }
@@ -601,7 +633,7 @@ const INVITATION_CONFIG = {
     overlayBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       video.play().catch(() => {});
-      if (hasAudio && !audioUnlocked) enableSound();
+      if (hasAudio && !audioUnlocked && !userMutedExplicitly) enableSound();
     });
   }
 

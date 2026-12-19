@@ -851,7 +851,7 @@ body:not(.controls-visible):not(.showing-cards):not(.is-paused) .floating-dock:n
   }
 }
 
-/* Floating Sound Toggle Pill (top-right, almost transparent — hidden until audioUrl is set) */
+/* Floating Sound Toggle Pill (top-right, whisper-translucent) */
 .sound-pill {
   position: fixed;
   inset-block-start: max(12px, env(safe-area-inset-top));
@@ -860,22 +860,29 @@ body:not(.controls-visible):not(.showing-cards):not(.is-paused) .floating-dock:n
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-block-size: 36px;
+  min-block-size: 34px;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(154, 120, 58, 0.28);
-  background: rgba(250, 246, 238, 0.20);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: rgba(43, 36, 29, 0.76);
+  border: 1px solid rgba(154, 120, 58, 0.30);
+  background: rgba(250, 246, 238, 0.32);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: rgba(43, 36, 29, 0.80);
   font-family: var(--font-sans);
-  font-size: 0.67rem;
+  font-size: 0.64rem;
   font-weight: 400;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
-  opacity: 0;
+  touch-action: manipulation;
+  box-shadow: 0 4px 14px rgba(48, 32, 18, 0.08);
+  opacity: 0.90;
   transition: opacity 0.4s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+/* Once playing, softly tuck away during video unless hovered/showing cards */
+body:not(.controls-visible):not(.showing-cards) .sound-pill.is-unmuted:not(:hover):not(:focus-visible) {
+  opacity: 0.32;
 }
 
 body.controls-visible .sound-pill,
@@ -883,6 +890,17 @@ body.showing-cards .sound-pill,
 .sound-pill:hover,
 .sound-pill:focus-visible {
   opacity: 1;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .sound-pill {
+    background: rgba(250, 246, 238, 0.64);
+    border-color: rgba(145, 108, 44, 0.44);
+    color: rgba(38, 30, 22, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 18px rgba(48, 32, 18, 0.14);
+  }
 }
 
 .sound-pill:hover {
