@@ -482,7 +482,7 @@ const INVITATION_CONFIG = {
     } else {
       completeLoader();
     }
-    // Synchronously unlock & start piano music from note 1 inside this user tap!
+    // Synchronously unlock & start music from note 1 inside this user tap!
     if (hasAudio && !userMutedExplicitly) {
       try { bgAudio.currentTime = 0; } catch (_) {}
       enableSound(true);
@@ -741,7 +741,7 @@ const INVITATION_CONFIG = {
     // If audio is enabled & not muted, first check whether this browser allows unmuted autoplay.
     // On mobile (iOS Safari / Android Chrome) and fresh desktop tabs where sound autoplay is
     // blocked, wait cleanly on the closed velvet envelope with "Tap to Open" so ONE tap opens
-    // the envelope AND starts the piano UNMUTED from note 1!
+    // the envelope AND starts the music UNMUTED from note 1!
     if (hasAudio && !userMutedExplicitly) {
       startAudioPlayback(false, (audioAllowed) => {
         if (hasOpened || cardsShown) return;
