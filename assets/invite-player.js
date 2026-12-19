@@ -409,15 +409,15 @@ const INVITATION_CONFIG = {
     if (replayBtn) replayBtn.hidden = false;
     if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "false");
 
-    // 1. Reveal static layout instantaneously (no transition) to measure exact final card rects
+    // 1. Reveal static layout instantaneously (no transition, snap disabled during morph so
+    //    iOS Safari never auto-snaps scrollLeft onto Card 2 while Card 1 slides in!)
     if (cardsGallery) cardsGallery.style.transition = "none";
     cardButtons.forEach((btn) => {
       btn.style.transition = "none";
       btn.style.transform = "none";
     });
-    document.body.classList.add("showing-cards");
-    // Reset mobile scroll position to card 1 before measuring
     const cardsRow = document.querySelector(".cards-row");
+    document.body.classList.add("is-morphing-cards", "showing-cards");
     if (cardsRow) cardsRow.scrollLeft = 0;
 
     // 2. INVERT: Lock each static 4K card pixel-for-pixel onto its exact twin inside the video frame!
@@ -470,6 +470,12 @@ const INVITATION_CONFIG = {
           btn.style.transition = "";
           btn.style.transform = "";
         });
+        if (cardsRow) cardsRow.scrollLeft = 0;
+        document.body.classList.remove("is-morphing-cards");
+        if (cardsRow) {
+          cardsRow.scrollLeft = 0;
+          requestAnimationFrame(() => { cardsRow.scrollLeft = 0; });
+        }
       }, 1580);
     });
   }
@@ -486,7 +492,7 @@ const INVITATION_CONFIG = {
       btn.style.transform = "";
     });
     if (cardsGallery) cardsGallery.style.transition = "";
-    document.body.classList.remove("showing-cards", "morph-dissolve", "is-paused", "controls-visible");
+    document.body.classList.remove("showing-cards", "morph-dissolve", "is-morphing-cards", "is-paused", "controls-visible");
     if (cardsGallery) cardsGallery.setAttribute("aria-hidden", "true");
     if (replayBtn) replayBtn.hidden = true;
     if (progressFill) progressFill.style.width = "0%";

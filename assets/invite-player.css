@@ -683,15 +683,23 @@ body.showing-cards .suite-card-slot:focus-within .card-flip-btn {
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding-inline: 8.5vw;
+    padding-inline: calc(50vw - min(79vw, calc(58dvh * 5 / 7)) / 2);
     padding-block: 28px;
-    gap: 4vw;
+    gap: 4.5vw;
+  }
+  body.is-morphing-cards .cards-row-duo {
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  body.is-morphing-cards .card-flip-btn {
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
   .cards-row-duo::-webkit-scrollbar {
     display: none;
   }
-  .cards-row-duo .suite-card-btn,
-  .cards-row-duo .suite-card-slot {
+  .cards-row-duo > .suite-card-btn,
+  .cards-row-duo > .suite-card-slot {
     scroll-snap-align: center;
     touch-action: pan-x;
   }
