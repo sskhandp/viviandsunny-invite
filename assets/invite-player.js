@@ -539,7 +539,7 @@ const INVITATION_CONFIG = {
     });
   }
 
-  // Gently pause music if guest switches tabs or locks phone; resume when returning during video
+  // Gently pause music if guest switches tabs or locks phone; resume when returning if song hasn't finished
   document.addEventListener("visibilitychange", () => {
     if (!hasAudio || !bgAudio) return;
     if (document.hidden) {
@@ -547,7 +547,7 @@ const INVITATION_CONFIG = {
         pausedByVisibility = true;
         bgAudio.pause();
       }
-    } else if (pausedByVisibility && !userMutedExplicitly && !cardsShown && hasOpened) {
+    } else if (pausedByVisibility && !userMutedExplicitly && hasOpened && !bgAudio.ended) {
       pausedByVisibility = false;
       enableSound(false);
     }
@@ -612,9 +612,8 @@ const INVITATION_CONFIG = {
     if (progressFill) progressFill.style.width = "100%";
 
     // Freeze the video cleanly at the exact open-folio frame so the cards lift straight off it!
+    // Let the music continue playing smoothly through its full 57s arrangement (which ends with a natural fade-out).
     if (video && !video.paused) video.pause();
-    // Slowly fade out the background music so it melts away gracefully once the video is done!
-    fadeOutAndStopAudio(INVITATION_CONFIG.audioFadeOutMs);
     const videoBox = getRenderedVideoBox(video);
 
     if (replayBtn) replayBtn.hidden = false;
